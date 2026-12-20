@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LinkedIn Ultimate Exporter — AI-Ready Profile & Job Intelligence Suite
 // @namespace    https://github.com/yinglongwu0222/linkedin-ultimate-exporter
-// @version      2.0.0
+// @version      2.0.1
 // @description  Production-grade AI-ready exporter for LinkedIn Profiles & Job Postings: Dual-Stack Classic PVS + Modern SDUI/Flagship-Web + Passive Voyager/GraphQL/SSR JSON fusion, progressive lazy hydration, stealth Contact Info harvester, deterministic Career Intelligence Analytics (deduplicated tenure, promotion detection, career gaps, skill evidence matrix), Hiring Team & Compensation extraction, 4 output engines (Clean Single-Column Vector PDF, YAML-Frontmatter AI Markdown, Typed JSON Schema v2, 1-Click Copy for AI with Prompt Presets), Local Capture Vault with Multi-Entity AI Dossier Bundler (Job + Interviewers), adaptive Light/Dark UI, hotkeys, and 100% pure DOM zero-innerHTML CSP/TrustedTypes safety.
 // @author       yinglongwu0222
 // @license      Non-Commercial Open Source (Personal Use Only; see LICENSE)
@@ -45,7 +45,7 @@
      * 0. Global Constants, Defaults, Taxonomies & Zero-innerHTML DOM/SVG Engine
      * ========================================================================= */
 
-    const VERSION = '2.0.0';
+    const VERSION = '2.0.1';
     const SCHEMA_VERSION = '2.0.0';
     const STORAGE_MISSING = '__LUE_MISSING_SENTINEL__';
     const TAB_ID = `lue_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -589,6 +589,7 @@
             interceptedResponses: 0,
             embeddedPayloads: 0,
             entitiesIndexed: 0,
+            blockedStrayNavigations: 0,
             lastSignalAt: null,
         },
         circuitBreakerUntil: 0,
@@ -1833,47 +1834,160 @@
         }
     }
 
-    async function expandInlineTextsInRoot(root, onProgress) {
-        if (!root || IS_TEST_ENV) return 0;
+    // Safe prose sections where inline "see more" expansion is allowed (NEVER Activity / Featured / Interests / Company Feed!)
+    const SAFE_EXPAND_SECTION_KEYS = new Set([
+        'about', 'experience', 'education', 'projects', 'recommendations',
+        'publications', 'patents', 'honors', 'volunteering', 'organizations', 'testScores',
+    ]);
+
+    const FORBIDDEN_EXPANDER_LABEL_RE = /\b(follow|connect|message|more actions|endorse|save|share|add|edit|apply|show all|see all|view all|view company|visit|posts?|updates?|activity|articles?|newsletter|open|repost|like|comment|send)\b/i;
+
+    function isSafeInlineExpander(btn, allowedContainer) {
+        if (!btn || btn.nodeType !== 1) return false;
+        if (allowedContainer && !allowedContainer.contains(btn)) return false;
+
+        // Layer 1: NEVER click an <a>, [role="link"], or ANY descendant of an anchor/link/article post card!
+        if (btn.tagName === 'A' || btn.hasAttribute('href') || btn.hasAttribute('data-href')) return false;
+        if (btn.closest('a[href], a[data-href], [role="link"], [role="article"], article')) return false;
+
+        // Layer 2: NEVER click dropdown menus, popups, or anything inside Activity / Feed / Company Update / Featured cards
+        if (btn.getAttribute('aria-haspopup')) return false;
+        if (btn.closest('[data-urn*="activity"], [data-urn*="ugcPost"], [data-view-name*="activity"], [data-view-name*="feed"], [data-view-name*="company"], .feed-shared-update-v2, .update-components-text, .jobs-company, .jobs-company__box, [class*="company-update"], [class*="mini-update"], [class*="profile-creator-shared-feed"]')) {
+            return false;
+        }
+        if (btn.classList.contains('jobs-company__footer-button')) return false;
+
+        // Layer 3: Check text & aria-label strictly against collapse/navigation blacklists
+        const txt = extractCleanText(btn, { preserveBreaks: false, skipButtons: false }).trim();
+        const aria = (btn.getAttribute('aria-label') || '').trim();
+        if (COLLAPSE_TEXT_RE.test(txt)) return false;
+        if (FORBIDDEN_EXPANDER_LABEL_RE.test(aria) || FORBIDDEN_EXPANDER_LABEL_RE.test(txt)) return false;
+        if (txt.length > 42) return false;
+
+        // Layer 4: Must positively match a known inline text-expansion control
+        const isKnownClass =
+            btn.classList.contains('inline-show-more-text__button') ||
+            btn.classList.contains('jobs-description__footer-button') ||
+            btn.getAttribute('data-testid') === 'expandable-text-button';
+
+        if (isKnownClass) {
+            return !txt || EXPAND_TEXT_RE.test(txt) || /see more|show more|more description|查看更多|展开|mehr anzeigen/i.test(aria);
+        }
+        return EXPAND_TEXT_RE.test(txt);
+    }
+
+    // In-flight SPA Navigation Lock: prevents any accidental bubbled router navigation during the ~400ms expand phase
+    async function withNavigationGuard(fn) {
+        if (IS_TEST_ENV || !win || !win.history) return await fn();
+        const lockedPath = location.pathname;
+        const lockedJobId = new URLSearchParams(location.search).get('currentJobId');
+        const origPush = win.history.pushState;
+        const origReplace = win.history.replaceState;
+
+        const isDisallowedUrl = (urlArg) => {
+            if (urlArg === undefined || urlArg === null || urlArg === '') return false;
+            try {
+                const next = new URL(String(urlArg), location.href);
+                if (next.pathname !== lockedPath) return true;
+                if (lockedJobId && next.searchParams.get('currentJobId') !== lockedJobId) return true;
+                return false;
+            } catch (_) {
+                return false;
+            }
+        };
+
+        const anchorShield = (ev) => {
+            const target = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+            if (target) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                VOYAGER_STORE.snifferStats.blockedStrayNavigations++;
+            }
+        };
+
+        const navApiShield = (ev) => {
+            try {
+                if (ev && ev.cancelable && ev.destination && isDisallowedUrl(ev.destination.url)) {
+                    ev.preventDefault();
+                    VOYAGER_STORE.snifferStats.blockedStrayNavigations++;
+                }
+            } catch (_) {}
+        };
+
+        try {
+            win.addEventListener('click', anchorShield, true);
+            if (win.navigation && typeof win.navigation.addEventListener === 'function') {
+                win.navigation.addEventListener('navigate', navApiShield);
+            }
+            win.history.pushState = function (state, unused, url) {
+                if (isDisallowedUrl(url)) {
+                    VOYAGER_STORE.snifferStats.blockedStrayNavigations++;
+                    return;
+                }
+                return origPush.apply(this, arguments);
+            };
+            win.history.replaceState = function (state, unused, url) {
+                if (isDisallowedUrl(url)) {
+                    VOYAGER_STORE.snifferStats.blockedStrayNavigations++;
+                    return;
+                }
+                return origReplace.apply(this, arguments);
+            };
+            return await fn();
+        } finally {
+            win.removeEventListener('click', anchorShield, true);
+            if (win.navigation && typeof win.navigation.removeEventListener === 'function') {
+                win.navigation.removeEventListener('navigate', navApiShield);
+            }
+            try { win.history.pushState = origPush; } catch (_) {}
+            try { win.history.replaceState = origReplace; } catch (_) {}
+        }
+    }
+
+    async function expandInlineTextsInRoot(root, onProgress, sectionMap = null) {
+        if (!root) return 0;
         let clicked = 0;
         const seen = new WeakSet();
 
-        // Pass up to 2 rounds in case expanding reveals nested expanders
-        for (let round = 0; round < 2; round++) {
-            const candidates = root.querySelectorAll(
-                'button.inline-show-more-text__button, button[data-testid="expandable-text-button"], [data-testid="expandable-text-button"], button[aria-expanded="false"], button.see-more'
-            );
-            let roundClicks = 0;
-            for (const btn of candidates) {
-                if (seen.has(btn)) continue;
-                if (isInsideExcludedAside(btn, root)) continue;
-                // Never click navigation links or "Show all N..." footer links
-                if (btn.tagName === 'A' || btn.closest('a[href*="/details/"]')) continue;
-                const txt = extractCleanText(btn, { preserveBreaks: false, skipButtons: false }).trim();
-                const aria = (btn.getAttribute('aria-label') || '').trim();
-                if (COLLAPSE_TEXT_RE.test(txt)) continue;
-
-                const isKnownExpander =
-                    btn.classList.contains('inline-show-more-text__button') ||
-                    btn.getAttribute('data-testid') === 'expandable-text-button' ||
-                    EXPAND_TEXT_RE.test(txt) ||
-                    /see more|show more|more description|查看更多|展开|mehr anzeigen/i.test(aria);
-
-                if (!isKnownExpander) continue;
-                // Guard against clicking follow/connect/message/endorse/dropdown menu buttons
-                if (/^(follow|connect|message|more actions|endorse|save|share|add|edit)/i.test(aria || txt)) continue;
-
-                seen.add(btn);
-                try {
-                    btn.click();
-                    clicked++;
-                    roundClicks++;
-                } catch (_) {}
+        // Restrict expansion strictly to verified safe prose sections (NEVER Activity / Featured / Interests!)
+        const targetContainers = [];
+        if (sectionMap && sectionMap.size > 0) {
+            for (const [key, secEl] of sectionMap.entries()) {
+                if (SAFE_EXPAND_SECTION_KEYS.has(key) && secEl) targetContainers.push(secEl);
             }
-            if (roundClicks === 0) break;
-            if (onProgress) onProgress(`Expanded ${clicked} hidden descriptions...`);
-            await sleep(220);
+        } else {
+            const detected = locateProfileSections(root);
+            for (const [key, secEl] of detected.entries()) {
+                if (SAFE_EXPAND_SECTION_KEYS.has(key) && secEl) targetContainers.push(secEl);
+            }
         }
+        if (targetContainers.length === 0) return 0;
+
+        await withNavigationGuard(async () => {
+            for (let round = 0; round < 2; round++) {
+                let roundClicks = 0;
+                for (const container of targetContainers) {
+                    const candidates = container.querySelectorAll(
+                        'button.inline-show-more-text__button, button[data-testid="expandable-text-button"], [data-testid="expandable-text-button"], button.see-more'
+                    );
+                    for (const btn of candidates) {
+                        if (seen.has(btn)) continue;
+                        if (isInsideExcludedAside(btn, root)) continue;
+                        if (!isSafeInlineExpander(btn, container)) continue;
+
+                        seen.add(btn);
+                        try {
+                            btn.click();
+                            clicked++;
+                            roundClicks++;
+                        } catch (_) {}
+                    }
+                }
+                if (roundClicks === 0) break;
+                if (onProgress) onProgress(`Expanded ${clicked} hidden descriptions...`);
+                if (!IS_TEST_ENV) await sleep(220);
+            }
+        });
         return clicked;
     }
 
@@ -2611,7 +2725,13 @@
 
     async function harvestContactInfoOverlay(root) {
         if (IS_TEST_ENV || !CONFIG.captureContactInfo) return null;
-        const contactLink = root.querySelector('a[href*="/overlay/contact-info"], #top-card-text-details-contact-info');
+        // Strict Contact Info anchor match scoped to the active profile (never triggers random company links)
+        const contactLink =
+            root.querySelector('#top-card-text-details-contact-info') ||
+            Array.from(root.querySelectorAll('a[href*="/overlay/contact-info"]')).find((a) => {
+                const href = (a.getAttribute('href') || '').toLowerCase();
+                return href.includes('/overlay/contact-info') && !href.includes('/company/');
+            });
         if (!contactLink) return null;
 
         const beforeUrl = location.href;
@@ -3144,9 +3264,10 @@
         }
 
         const root = getPrimaryProfileRoot(rootDoc);
+        const preSectionMap = locateProfileSections(root);
         if (!IS_TEST_ENV) {
-            if (onProgress) onProgress('Expanding all collapsed sections...');
-            await expandInlineTextsInRoot(root, onProgress);
+            if (onProgress) onProgress('Expanding collapsed profile descriptions...');
+            await expandInlineTextsInRoot(root, onProgress, preSectionMap);
         }
 
         if (onProgress) onProgress('Parsing profile structure...');
@@ -3517,47 +3638,79 @@
     }
 
     function findJobAboutSection(pane) {
-        const direct = pane.querySelector(
-            '#job-details, .jobs-description__content, .jobs-description-content__text, .jobs-box__html-content, [data-testid="expandable-text-box"]'
-        );
-        if (direct && extractCleanText(direct).length > 50) return direct;
-
-        const heading = findHeadingMatching(pane, ABOUT_JOB_HEADING_RE);
-        if (!heading) return null;
-
-        let curr = heading.parentElement;
-        const hLen = extractCleanText(heading).length;
-        while (curr && curr !== pane) {
-            if (extractCleanText(curr).length > hLen + 50) return curr;
-            curr = curr.parentElement;
+        // Strict priority order — never comma-combine high-priority IDs with generic SDUI testids!
+        const prioritySelectors = [
+            '#job-details',
+            '.jobs-description__content',
+            '.jobs-description-content__text',
+            '.jobs-box__html-content',
+        ];
+        for (const sel of prioritySelectors) {
+            const direct = pane.querySelector(sel);
+            if (direct && extractCleanText(direct).length > 50) return direct;
         }
-        return heading.parentElement;
+
+        // Backtrack from "About the job" heading (check direct sibling first so we never over-climb into Company Updates!)
+        const heading = findHeadingMatching(pane, ABOUT_JOB_HEADING_RE);
+        if (heading) {
+            const sib = heading.nextElementSibling;
+            if (sib && extractCleanText(sib).length > 50 && !findHeadingMatching(sib, ABOUT_COMPANY_HEADING_RE)) {
+                return sib;
+            }
+            let curr = heading.parentElement;
+            const hLen = extractCleanText(heading).length;
+            while (curr && curr !== pane) {
+                if (extractCleanText(curr).length > hLen + 50) {
+                    if (!findHeadingMatching(curr, ABOUT_COMPANY_HEADING_RE)) return curr;
+                    // If parent also wraps About the company, return immediate sibling of heading's wrapper instead
+                    const parentSib = heading.parentElement?.nextElementSibling;
+                    if (parentSib && extractCleanText(parentSib).length > 50 && !findHeadingMatching(parentSib, ABOUT_COMPANY_HEADING_RE)) {
+                        return parentSib;
+                    }
+                    return curr;
+                }
+                curr = curr.parentElement;
+            }
+            return heading.parentElement;
+        }
+
+        // Last-resort SDUI fallback: only pick expandable-text-box NOT inside a company/update card
+        const boxes = pane.querySelectorAll('[data-testid="expandable-text-box"]');
+        for (const box of boxes) {
+            if (box.closest('.jobs-company, .jobs-company__box, [class*="company-update"], .feed-shared-update-v2, a[href*="/company/"]')) continue;
+            if (extractCleanText(box).length > 80) return box;
+        }
+        return null;
     }
 
     async function expandJobPaneDescriptions(pane, onProgress) {
-        if (IS_TEST_ENV || !pane) return;
-        if (onProgress) onProgress('Expanding full job description & company overview...');
-        const btns = pane.querySelectorAll(
-            'button.jobs-description__footer-button, button[data-testid="expandable-text-button"], [data-testid="expandable-text-button"], button.inline-show-more-text__button, button.jobs-company__footer-button'
-        );
-        for (const btn of btns) {
-            const txt = extractCleanText(btn, { preserveBreaks: false, skipButtons: false }).trim();
-            if (COLLAPSE_TEXT_RE.test(txt)) continue;
-            try { btn.click(); } catch (_) {}
-        }
-        // Generic fallback inside About section
+        if (!pane) return 0;
         const about = findJobAboutSection(pane);
-        if (about) {
-            const clickables = about.querySelectorAll('button, [role="button"]');
-            for (const c of clickables) {
-                const t = extractCleanText(c, { preserveBreaks: false, skipButtons: false }).trim();
-                const aria = (c.getAttribute('aria-label') || '').trim();
-                if (EXPAND_TEXT_RE.test(t) || /see more|show more|more description/i.test(aria)) {
-                    try { c.click(); } catch (_) {}
-                }
+        if (!about) return 0;
+
+        if (onProgress) onProgress('Expanding full job description...');
+        let clicked = 0;
+        const seen = new WeakSet();
+
+        // Strictly scope clicks ONLY to the Job Description ("About the job") section — NEVER touch company cards/updates/footers!
+        await withNavigationGuard(async () => {
+            const candidates = about.querySelectorAll(
+                'button.jobs-description__footer-button, button[data-testid="expandable-text-button"], [data-testid="expandable-text-button"], button.inline-show-more-text__button, button, [role="button"]'
+            );
+            for (const btn of candidates) {
+                if (seen.has(btn)) continue;
+                if (!isSafeInlineExpander(btn, about)) continue;
+                seen.add(btn);
+                try {
+                    btn.click();
+                    clicked++;
+                } catch (_) {}
             }
-        }
-        await sleep(320);
+            if (clicked > 0 && !IS_TEST_ENV) {
+                await sleep(320);
+            }
+        });
+        return clicked;
     }
 
     const ALLOWED_SANITIZE_TAGS = new Set([
@@ -3714,8 +3867,9 @@
     function extractHiringTeam(pane) {
         const team = [];
         const seen = new Set();
-        const card = pane.querySelector('.hirer-card__hirer-information, .jobs-poster__name, [class*="hirer-card"]')
-            ? (pane.querySelector('.hirer-card__hirer-information')?.closest('section, div.artdeco-card, div') || pane)
+        const hirerEl = pane.querySelector('.hirer-card__hirer-information, .jobs-poster__name, [class*="hirer-card"]');
+        const card = hirerEl
+            ? (hirerEl.closest('section, div.artdeco-card, .hirer-card__container') || hirerEl.parentElement)
             : (() => {
                 const h = findHeadingMatching(pane, HIRING_TEAM_HEADING_RE);
                 return h ? (h.closest('section, div.artdeco-card') || h.parentElement?.parentElement) : null;
@@ -6192,8 +6346,13 @@
             };
             const primaryBtn = el('button', {
                 className: 'lue-dock-primary',
+                type: 'button',
                 title: `Primary export (${CONFIG.defaultAction.toUpperCase()}) · Capture Depth: ${CONFIG.captureDepth.toUpperCase()}`,
-                onClick: () => runLiveExport(CONFIG.defaultAction),
+                onClick: (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    runLiveExport(CONFIG.defaultAction);
+                },
             }, [
                 svgIcon(ctx.type === 'profile' ? 'user' : 'briefcase', 14),
                 el('span', { text: labelMap[CONFIG.defaultAction] || 'Export' }),
@@ -6210,12 +6369,18 @@
             for (const q of quickFormats) {
                 const chip = el('button', {
                     className: 'lue-dock-chip',
+                    type: 'button',
                     title: q.id === 'copy' ? `${q.title} · Right-click for AI Prompt Presets` : q.title,
-                    onClick: () => runLiveExport(q.id),
+                    onClick: (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        runLiveExport(q.id);
+                    },
                 }, [svgIcon(q.icon, 13), el('span', { text: q.label })]);
                 if (q.id === 'copy') {
                     chip.addEventListener('contextmenu', (e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         openCopyPromptPopover(e.clientX, e.clientY, ctx.type);
                     });
                 }
@@ -6226,8 +6391,13 @@
         // Hub / Vault Button
         const hubBtn = el('button', {
             className: 'lue-dock-chip',
+            type: 'button',
             title: 'Open Export Hub & AI Dossier Vault (Alt+L)',
-            onClick: () => openHubModal(isActiveEntity ? 'studio' : 'vault'),
+            onClick: (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openHubModal(isActiveEntity ? 'studio' : 'vault');
+            },
         }, [
             svgIcon('layers', 13),
             el('span', { text: isActiveEntity ? 'Hub' : 'LUE Vault' }),
@@ -6816,6 +6986,7 @@
                 interceptedResponses: VOYAGER_STORE.snifferStats.interceptedResponses,
                 embeddedPayloads: VOYAGER_STORE.snifferStats.embeddedPayloads,
                 entitiesIndexed: VOYAGER_STORE.snifferStats.entitiesIndexed,
+                blockedStrayNavigations: VOYAGER_STORE.snifferStats.blockedStrayNavigations,
                 cachedProfiles: VOYAGER_STORE.profilesByVanity.size,
                 cachedJobs: VOYAGER_STORE.jobsById.size,
                 observedDecorations: VOYAGER_STORE.liveDecorationIds.size,
@@ -6986,6 +7157,10 @@
             estimateTokens,
             ingestVoyagerPayload,
             scanEmbeddedStores,
+            isSafeInlineExpander,
+            expandInlineTextsInRoot,
+            expandJobPaneDescriptions,
+            findJobAboutSection,
             extractProfileFromDocument,
             extractJobFromDocument,
             computeProfileAnalytics,

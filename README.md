@@ -12,7 +12,7 @@ AI-Ready Profile & Job Intelligence Suite · Dual-Stack SDUI + Classic PVS + Voy
 
 <br />
 
-[![Install Userscript](https://img.shields.io/badge/⚡_One--Click_Install-v2.0.0-0a66c2?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/yinglongwu0222/linkedin-ultimate-exporter/main/linkedin-ultimate-exporter.user.js)
+[![Install Userscript](https://img.shields.io/badge/⚡_One--Click_Install-v2.0.1-0a66c2?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/yinglongwu0222/linkedin-ultimate-exporter/main/linkedin-ultimate-exporter.user.js)
 &nbsp;
 [![Dual-Stack LinkedIn UI](https://img.shields.io/badge/LinkedIn_UI-SDUI_(Flagship)_%2B_Classic_PVS-10b981?style=for-the-badge)](#-core-capabilities)
 &nbsp;
@@ -129,7 +129,7 @@ Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https:/
 ### Option 1: One-Click Install *(Recommended — Automatic Updates)*
 Click the link below and hit **Install** in your userscript manager:
 
-👉 **[⚡ Install linkedin-ultimate-exporter.user.js (v2.0.0)](https://raw.githubusercontent.com/yinglongwu0222/linkedin-ultimate-exporter/main/linkedin-ultimate-exporter.user.js)**
+👉 **[⚡ Install linkedin-ultimate-exporter.user.js (v2.0.1)](https://raw.githubusercontent.com/yinglongwu0222/linkedin-ultimate-exporter/main/linkedin-ultimate-exporter.user.js)**
 
 ### Option 2: Manual Install
 1. Open [`linkedin-ultimate-exporter.user.js`](./linkedin-ultimate-exporter.user.js) and copy the full source.

@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.1 (2026-12-20)
+- **Critical Anti-Navigation Click Firewall Fix**: Eliminated a bug where clicking Export on certain Job Postings or Profiles could accidentally click an expander nested inside a Company Updates / Activity card (or `.jobs-company__footer-button`) and navigate the page to a company's posts feed before export completed.
+  - **Strict Safe-Expander Whitelist (`isSafeInlineExpander`)**: Never clicks `<a>`, descendants of `a[href]` / `[role="link"]` / `<article>` / `[role="article"]`, dropdown triggers (`aria-haspopup`), `.jobs-company__footer-button`, or anything inside Activity / Feed / Company Updates / Featured cards.
+  - **Strict Section Scoping**: Job expansion is strictly scoped to the Job Description (`About the job`) container; Profile expansion is strictly whitelisted to safe prose sections (`About`, `Experience`, `Education`, `Projects`, `Recommendations`, `Publications`, `Patents`, `Honors`, `Volunteering`, `Organizations`, `Test Scores`).
+  - **In-Flight SPA Navigation Lock (`withNavigationGuard`)**: Temporarily shields `window.navigation` (`navigate` event), `history.pushState` / `replaceState`, and capture-phase anchor clicks during the ~350ms expansion window so LinkedIn's SPA router can never redirect away from the active Job or Profile mid-export (blocked attempts tracked in Diagnostics).
+  - **Selector Priority Hardening**: Fixed `findJobAboutSection` to evaluate `#job-details` and classic description selectors in strict priority order (preventing earlier company `[data-testid="expandable-text-box"]` blocks from matching ahead of the actual JD), and fixed `extractHiringTeam` to never fall back to the entire job pane.
+  - **Dock Event Isolation**: Added explicit `type="button"`, `preventDefault()`, and `stopPropagation()` on all Floating Dock controls.
+
 ## v2.0.0 (2026-12-20)
 - **Full Person Profile Extraction (`/in/*` + `/details/*`)**: Expanded from a Job-only PDF script into a complete **Profile & Job Intelligence Suite** designed specifically to outperform LinkedIn's official "Save to PDF" for LLM analysis.
   - **Triple-Layer Hybrid Capture Engine**: Combines Dual-Stack Live DOM parsing (Classic Artdeco/PVS + 2025–2026 Modern SDUI / Flagship-Web `componentkey` & obfuscated classes), a `document-start` passive read-only Voyager/GraphQL + `tetris.Card` + `bpr-guid` + JSON-LD URN store (strictly isolated per profile URN), progressive lazy-load hydration, safe inline `"See more"` expansion, stealth Contact Info overlay harvesting, and circuit-breaker-protected truncation recovery.
