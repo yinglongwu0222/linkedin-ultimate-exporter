@@ -3,10 +3,10 @@
 // @name:zh-CN   领英终极导出器 — AI 级个人档案与职位情报套件
 // @name:zh      领英终极导出器 — AI 级个人档案与职位情报套件
 // @namespace    https://github.com/yinglongwu0222/linkedin-ultimate-exporter
-// @version      2.1.0
-// @description  Production-grade AI-ready exporter for LinkedIn Profiles & Job Postings: Dual-Stack Classic PVS + Modern SDUI/Flagship-Web + Passive Voyager/GraphQL/SSR JSON fusion, progressive lazy hydration, stealth Contact Info harvester, deterministic Career Intelligence Analytics (deduplicated tenure, promotion detection, career gaps, skill evidence matrix), Hiring Team & Compensation extraction, 4 output engines (Clean Single-Column Vector PDF, YAML-Frontmatter AI Markdown, Typed JSON Schema v2, 1-Click Copy for AI with Prompt Presets), Local Capture Vault with Multi-Entity AI Dossier Bundler (Job + Interviewers), EN/ZH bilingual UI following system language, adaptive Light/Dark UI, hotkeys, and 100% pure DOM zero-innerHTML CSP/TrustedTypes safety.
-// @description:zh-CN  专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、跟随系统语言的中英双语界面、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
-// @description:zh     专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、跟随系统语言的中英双语界面、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
+// @version      2.1.1
+// @description  Production-grade AI-ready exporter for LinkedIn Profiles & Job Postings: Dual-Stack Classic PVS + Modern SDUI/Flagship-Web + Passive Voyager/GraphQL/SSR JSON fusion, progressive lazy hydration, stealth Contact Info harvester, deterministic Career Intelligence Analytics (deduplicated tenure, promotion detection, career gaps, skill evidence matrix), Hiring Team & Compensation extraction, 4 output engines (Clean Single-Column Vector PDF, YAML-Frontmatter AI Markdown, Typed JSON Schema v2, 1-Click Copy for AI with Prompt Presets), Local Capture Vault with Multi-Entity AI Dossier Bundler (Job + Interviewers), EN/ZH bilingual UI following LinkedIn's page language (system fallback) with content-language-matched exports, adaptive Light/Dark UI, hotkeys, and 100% pure DOM zero-innerHTML CSP/TrustedTypes safety.
+// @description:zh-CN  专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、优先跟随领英页面语言（回退系统默认）的中英双语界面与按正文语言自动匹配的导出模板、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
+// @description:zh     专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、优先跟随领英页面语言（回退系统默认）的中英双语界面与按正文语言自动匹配的导出模板、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
 // @author       yinglongwu0222
 // @license      Non-Commercial Open Source (Personal Use Only; see LICENSE)
 // @homepageURL  https://github.com/yinglongwu0222/linkedin-ultimate-exporter
@@ -50,7 +50,7 @@
      * 0. Global Constants, Defaults, Taxonomies & Zero-innerHTML DOM/SVG Engine
      * ========================================================================= */
 
-    const VERSION = '2.1.0';
+    const VERSION = '2.1.1';
     const SCHEMA_VERSION = '2.0.0';
     const STORAGE_MISSING = '__LUE_MISSING_SENTINEL__';
     const TAB_ID = `lue_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -362,7 +362,7 @@
             labelKey: 'preset_interviewer_label',
             shortLabelKey: 'preset_interviewer_short',
             scope: 'profile',
-            buildHeader: (name) => t('prompt_interviewer', { name: name || t('prompt_default_interviewer') }),
+            buildHeader: (name, locale = resolveUiLocale()) => tFor(locale, 'prompt_interviewer', { name: name || tFor(locale, 'prompt_default_interviewer') }),
         },
         candidate: {
             id: 'candidate',
@@ -371,7 +371,7 @@
             labelKey: 'preset_candidate_label',
             shortLabelKey: 'preset_candidate_short',
             scope: 'profile',
-            buildHeader: (name) => t('prompt_candidate', { name: name || t('prompt_default_profile') }),
+            buildHeader: (name, locale = resolveUiLocale()) => tFor(locale, 'prompt_candidate', { name: name || tFor(locale, 'prompt_default_profile') }),
         },
         outreach: {
             id: 'outreach',
@@ -380,7 +380,7 @@
             labelKey: 'preset_outreach_label',
             shortLabelKey: 'preset_outreach_short',
             scope: 'profile',
-            buildHeader: (name) => t('prompt_outreach', { name: name || t('prompt_default_contact') }),
+            buildHeader: (name, locale = resolveUiLocale()) => tFor(locale, 'prompt_outreach', { name: name || tFor(locale, 'prompt_default_contact') }),
         },
         job_fit: {
             id: 'job_fit',
@@ -389,7 +389,7 @@
             labelKey: 'preset_job_fit_label',
             shortLabelKey: 'preset_job_fit_short',
             scope: 'job',
-            buildHeader: (title) => t('prompt_job_fit', { title: title || t('prompt_default_position') }),
+            buildHeader: (title, locale = resolveUiLocale()) => tFor(locale, 'prompt_job_fit', { title: title || tFor(locale, 'prompt_default_position') }),
         },
         executive_brief: {
             id: 'executive_brief',
@@ -398,7 +398,7 @@
             labelKey: 'preset_executive_brief_label',
             shortLabelKey: 'preset_executive_brief_short',
             scope: 'both',
-            buildHeader: () => t('prompt_executive_brief'),
+            buildHeader: (_subject, locale = resolveUiLocale()) => tFor(locale, 'prompt_executive_brief'),
         },
         interview_pack: {
             id: 'interview_pack',
@@ -407,7 +407,7 @@
             labelKey: 'preset_interview_pack_label',
             shortLabelKey: 'preset_interview_pack_short',
             scope: 'dossier',
-            buildHeader: () => t('prompt_interview_pack'),
+            buildHeader: (_subject, locale = resolveUiLocale()) => tFor(locale, 'prompt_interview_pack'),
         },
     });
 
@@ -478,7 +478,7 @@
         return CONFIG;
     }
 
-    /* ----- Unified EN/ZH Bilingual Engine (OS/Browser System Default) ----- */
+    /* ----- Unified EN/ZH Bilingual Engine (LinkedIn Page First + Content-Aware Exports) ----- */
 
     const I18N = Object.freeze({
         en: Object.freeze({
@@ -487,9 +487,10 @@
             lang_en: 'English',
             lang_zh: '简体中文',
             lang_label: 'Interface Language',
-            lang_hint: 'Follow OS/browser default language or pin English / 简体中文. Active: {active}',
+            lang_hint: 'Auto follows LinkedIn\'s page language (fallback OS/browser). Exports automatically match each profile/job\'s content language. Active UI: {active}',
 
             // Canonical values & display localizers
+            val_auto: 'Auto',
             val_na: 'N/A',
             val_not_disclosed: 'Not disclosed',
             val_not_explicitly_specified: 'Not explicitly specified',
@@ -995,13 +996,14 @@
         }),
         zh: Object.freeze({
             // Language selector
-            lang_auto: '跟随系统',
+            lang_auto: '跟随页面',
             lang_en: 'English',
             lang_zh: '简体中文',
             lang_label: '界面语言',
-            lang_hint: '默认跟随操作系统/浏览器语言，也可手动固定为 English 或 简体中文。当前生效：{active}',
+            lang_hint: '自动模式优先跟随领英页面语言（回退系统默认）；导出文档按档案/职位正文语言自动匹配。当前界面：{active}',
 
             // Canonical values & display localizers
+            val_auto: '自动',
             val_na: '暂无',
             val_not_disclosed: '未披露',
             val_not_explicitly_specified: '未明确要求',
@@ -1507,6 +1509,39 @@
         }),
     });
 
+    const CJK_HAN_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/g;
+    const JP_KANA_RE = /[\u3040-\u30FF\u31F0-\u31FF]/g;
+    const KO_HANGUL_RE = /[\uAC00-\uD7AF\u1100-\u11FF]/g;
+    const LATIN_LETTER_RE = /[A-Za-z\u00C0-\u024F]/g;
+
+    function normalizeLangTag(raw) {
+        const tag = String(raw || '').trim().toLowerCase();
+        if (!tag) return '';
+        return tag.startsWith('zh') ? 'zh' : 'en';
+    }
+
+    function detectPlatformLocale(rootDoc = null) {
+        try {
+            const doc = rootDoc || (typeof document !== 'undefined' ? document : null);
+            if (doc) {
+                const htmlLang = doc.documentElement?.getAttribute?.('lang') || doc.documentElement?.lang || '';
+                const fromHtml = normalizeLangTag(htmlLang);
+                if (fromHtml) return fromHtml;
+
+                const metaEl = doc.querySelector?.('meta[name="i18nLocale"], meta[name="locale"], meta[property="og:locale"]');
+                const fromMeta = normalizeLangTag(metaEl?.getAttribute?.('content') || '');
+                if (fromMeta) return fromMeta;
+
+                if (!rootDoc && typeof doc.cookie === 'string' && doc.cookie) {
+                    const m = doc.cookie.match(/(?:^|;\s*)lang=[^;]*\blang=([a-z]{2}(?:-[a-z0-9]+)?)/i);
+                    const fromCookie = normalizeLangTag(m ? m[1] : '');
+                    if (fromCookie) return fromCookie;
+                }
+            }
+        } catch (_) {}
+        return '';
+    }
+
     function detectSystemLocale() {
         try {
             const nav = typeof navigator !== 'undefined' && navigator ? navigator : null;
@@ -1514,9 +1549,8 @@
                 ? nav.languages
                 : [nav ? (nav.language || nav.userLanguage || '') : ''];
             for (const tag of langs) {
-                const norm = String(tag || '').trim().toLowerCase();
-                if (!norm) continue;
-                return norm.startsWith('zh') ? 'zh' : 'en';
+                const norm = normalizeLangTag(tag);
+                if (norm) return norm;
             }
         } catch (_) {}
         return 'en';
@@ -1526,12 +1560,12 @@
         if (CONFIG && (CONFIG.uiLang === 'en' || CONFIG.uiLang === 'zh')) {
             return CONFIG.uiLang;
         }
-        return detectSystemLocale();
+        return detectPlatformLocale() || detectSystemLocale();
     }
 
-    function t(key, vars = null) {
-        const locale = resolveUiLocale();
-        const dict = I18N[locale] || I18N.en;
+    function tFor(locale, key, vars = null) {
+        const loc = locale === 'zh' ? 'zh' : 'en';
+        const dict = I18N[loc] || I18N.en;
         let str = Object.prototype.hasOwnProperty.call(dict, key)
             ? dict[key]
             : (Object.prototype.hasOwnProperty.call(I18N.en, key) ? I18N.en[key] : key);
@@ -1543,31 +1577,132 @@
         return str;
     }
 
+    function t(key, vars = null) {
+        return tFor(resolveUiLocale(), key, vars);
+    }
+
+    function detectTextContentLocale(primarySamples, secondarySamples = [], fallbackLocale = 'en') {
+        const scoreText = (chunks) => {
+            const text = (Array.isArray(chunks) ? chunks : [chunks])
+                .filter(Boolean)
+                .map((s) => String(s))
+                .join(' ');
+            const han = (text.match(CJK_HAN_RE) || []).length;
+            const kana = (text.match(JP_KANA_RE) || []).length;
+            const hangul = (text.match(KO_HANGUL_RE) || []).length;
+            const latin = (text.match(LATIN_LETTER_RE) || []).length;
+            return { han, kana, hangul, latin };
+        };
+
+        let stats = scoreText(primarySamples);
+        if (stats.han + stats.kana + stats.hangul + stats.latin < 4) {
+            const pArr = Array.isArray(primarySamples) ? primarySamples : [primarySamples];
+            const sArr = Array.isArray(secondarySamples) ? secondarySamples : [secondarySamples];
+            stats = scoreText([...pArr, ...sArr]);
+        }
+
+        const { han, kana, hangul, latin } = stats;
+        const total = han + kana + hangul + latin;
+        if (total === 0) return fallbackLocale === 'zh' ? 'zh' : 'en';
+
+        // Exclude Japanese (Kana + Kanji) and Korean (Hangul) from Simplified Chinese template selection
+        if (kana >= 3 && kana >= han * 0.15) return 'en';
+        if (hangul >= 4 && hangul > han) return 'en';
+
+        if (han === 0) return 'en';
+        // One Han character carries ~3.5x the semantic weight of one Latin letter
+        // so Chinese tech profiles/JDs rich in English frameworks still resolve to 'zh'.
+        const weightedHanRatio = (han * 3.5) / (han * 3.5 + latin);
+        if (han >= 4 && weightedHanRatio >= 0.25) return 'zh';
+        if (latin === 0 && han >= 2) return 'zh';
+        return 'en';
+    }
+
+    function resolveRecordContentLocale(record, fallbackLocale = null) {
+        const fallback = (fallbackLocale === 'zh' || fallbackLocale === 'en')
+            ? fallbackLocale
+            : (detectPlatformLocale() || 'en');
+        if (!record || typeof record !== 'object') return fallback;
+
+        if (record.entityType === 'profile' && record.profile) {
+            const p = record.profile;
+            const primary = [
+                p.headline,
+                p.about,
+                ...(Array.isArray(p.experience) ? p.experience.flatMap((r) => [r?.title, r?.description]) : []),
+                ...(Array.isArray(p.education) ? p.education.flatMap((e) => [e?.degree, e?.fieldOfStudy, e?.description]) : []),
+                ...(Array.isArray(p.projects) ? p.projects.flatMap((pr) => [pr?.name, pr?.description]) : []),
+                ...(Array.isArray(p.recommendations) ? p.recommendations.map((rc) => rc?.text) : []),
+            ];
+            const secondary = [
+                p.fullName,
+                p.location,
+                p.industry,
+                ...(Array.isArray(p.experience) ? p.experience.map((r) => r?.company) : []),
+                ...(Array.isArray(p.education) ? p.education.map((e) => e?.school) : []),
+                ...(Array.isArray(p.skills) ? p.skills.slice(0, 20).map((s) => (typeof s === 'string' ? s : s?.name)) : []),
+            ];
+            return detectTextContentLocale(primary, secondary, fallback);
+        }
+
+        if (record.entityType === 'job' && record.job) {
+            const j = record.job;
+            const primary = [
+                j.title,
+                j.descriptionPlain || j.descriptionMarkdown,
+                j.companyAbout?.description,
+            ];
+            const secondary = [
+                j.company,
+                j.location,
+                j.seniorityLevel,
+                ...(Array.isArray(j.hiringTeam) ? j.hiringTeam.map((m) => m?.headline) : []),
+            ];
+            return detectTextContentLocale(primary, secondary, fallback);
+        }
+
+        return fallback;
+    }
+
+    function resolveDossierContentLocale(records, fallbackLocale = null) {
+        const fallback = (fallbackLocale === 'zh' || fallbackLocale === 'en')
+            ? fallbackLocale
+            : (detectPlatformLocale() || 'en');
+        if (!Array.isArray(records) || records.length === 0) return fallback;
+        let zhCount = 0;
+        let enCount = 0;
+        for (const r of records) {
+            if (resolveRecordContentLocale(r, fallback) === 'zh') zhCount++;
+            else enCount++;
+        }
+        return zhCount > enCount ? 'zh' : 'en';
+    }
+
     function getPromptPresetLabel(preset) {
         if (!preset) return '';
         return preset.labelKey ? t(preset.labelKey) : (preset.label || '');
     }
 
-    function localizeSectionKey(key) {
+    function localizeSectionKey(key, locale = resolveUiLocale()) {
         const k = `sec_${key}`;
-        return Object.prototype.hasOwnProperty.call(I18N.en, k) ? t(k) : key;
+        return Object.prototype.hasOwnProperty.call(I18N.en, k) ? tFor(locale, k) : key;
     }
 
-    function localizeDepth(depth) {
-        return depth === 'fast' ? t('depth_short_fast') : t('depth_short_deep');
+    function localizeDepth(depth, locale = resolveUiLocale()) {
+        return depth === 'fast' ? tFor(locale, 'depth_short_fast') : tFor(locale, 'depth_short_deep');
     }
 
-    function localizeStack(stack) {
+    function localizeStack(stack, locale = resolveUiLocale()) {
         const map = {
             'Hybrid (Classic PVS + Modern SDUI)': 'stack_hybrid',
             'Modern SDUI (Flagship-Web)': 'stack_sdui',
             'Classic PVS (Artdeco)': 'stack_pvs',
             'Adaptive Semantic Fallback': 'stack_fallback',
         };
-        return map[stack] ? t(map[stack]) : (stack || '');
+        return map[stack] ? tFor(locale, map[stack]) : (stack || '');
     }
 
-    function localizeSource(src) {
+    function localizeSource(src, locale = resolveUiLocale()) {
         const map = {
             'Live DOM': 'source_live_dom',
             'Contact Overlay': 'source_contact_overlay',
@@ -1575,10 +1710,10 @@
             'Voyager URN Store': 'source_voyager_urn',
             'Voyager Job Store': 'source_voyager_job',
         };
-        return map[src] ? t(map[src]) : src;
+        return map[src] ? tFor(locale, map[src]) : src;
     }
 
-    function localizeCanonicalText(val) {
+    function localizeCanonicalText(val, locale = resolveUiLocale()) {
         if (!val) return '';
         const map = {
             'N/A': 'val_na',
@@ -1614,26 +1749,26 @@
             "Master's / MBA": 'edu_masters',
             "Bachelor's / University Degree": 'edu_bachelors',
         };
-        if (map[val]) return t(map[val]);
+        if (map[val]) return tFor(locale, map[val]);
         if (typeof val === 'string' && val.includes(' -> ')) {
-            return val.split(' -> ').map((seg) => localizeCanonicalText(seg.trim())).join(' -> ');
+            return val.split(' -> ').map((seg) => localizeCanonicalText(seg.trim(), locale)).join(' -> ');
         }
         return val;
     }
 
-    function localizeDurationString(val) {
+    function localizeDurationString(val, locale = resolveUiLocale()) {
         if (!val) return '';
-        if (val === 'N/A') return t('val_na');
-        if (resolveUiLocale() !== 'zh') return val;
+        if (val === 'N/A') return tFor(locale, 'val_na');
+        if (locale !== 'zh') return val;
         return String(val)
             .replace(/(\d+)\s*yrs?\s+(\d+)\s*mos?/gi, '$1 年 $2 个月')
             .replace(/(\d+)\s*yrs?/gi, '$1 年')
             .replace(/(\d+)\s*mos?/gi, '$1 个月');
     }
 
-    function localizeMonthsHuman(months) {
-        if (!months || months <= 0) return t('val_na');
-        if (resolveUiLocale() !== 'zh') return formatMonthsHuman(months);
+    function localizeMonthsHuman(months, locale = resolveUiLocale()) {
+        if (!months || months <= 0) return tFor(locale, 'val_na');
+        if (locale !== 'zh') return formatMonthsHuman(months);
         const yrs = Math.floor(months / 12);
         const mos = months % 12;
         if (yrs === 0) return `${mos} 个月`;
@@ -1641,9 +1776,9 @@
         return `${yrs} 年 ${mos} 个月`;
     }
 
-    function localizeDateRange(dr) {
+    function localizeDateRange(dr, locale = resolveUiLocale()) {
         if (!dr) return '';
-        if (resolveUiLocale() !== 'zh') return formatDateRangeReadable(dr);
+        if (locale !== 'zh') return formatDateRangeReadable(dr);
         if (dr.startYear) {
             const s = dr.startMonth ? `${dr.startYear}年${dr.startMonth}月` : `${dr.startYear}年`;
             const e = dr.isPresent
@@ -5464,6 +5599,8 @@
         const p = record.profile || {};
         const a = record.analytics || computeProfileAnalytics(p);
         const comp = record.completeness || {};
+        const loc = (options.locale === 'zh' || options.locale === 'en') ? options.locale : resolveRecordContentLocale(record);
+        const td = (key, vars = null) => tFor(loc, key, vars);
         const promptId = options.promptPreset ?? CONFIG.aiPromptPreset;
         const preset = AI_PROMPT_PRESETS[promptId] || AI_PROMPT_PRESETS.none;
         const lines = [];
@@ -5492,74 +5629,74 @@
         }
 
         if (!options.embeddedInDossier && preset.id !== 'none') {
-            lines.push(preset.buildHeader(p.fullName));
+            lines.push(preset.buildHeader(p.fullName, loc));
         }
 
         const headingPrefix = options.embeddedInDossier ? '##' : '#';
         const subPrefix = options.embeddedInDossier ? '###' : '##';
         const itemPrefix = options.embeddedInDossier ? '####' : '###';
 
-        lines.push(`${headingPrefix} ${p.fullName}${p.pronouns ? ` (${p.pronouns})` : ''}${p.isVerified ? ` ${t('doc_verified_badge')}` : ''}`);
+        lines.push(`${headingPrefix} ${p.fullName}${p.pronouns ? ` (${p.pronouns})` : ''}${p.isVerified ? ` ${td('doc_verified_badge')}` : ''}`);
         if (p.headline) lines.push(`**${p.headline}**`);
         lines.push('');
 
         // Identity & Contact Metadata Block
         const metaBullets = [];
-        if (p.location) metaBullets.push(`- **${t('doc_location')}**: ${p.location}`);
-        if (p.industry) metaBullets.push(`- **${t('doc_industry')}**: ${p.industry}`);
-        if (p.canonicalUrl) metaBullets.push(`- **${t('doc_linkedin_url')}**: ${p.canonicalUrl}`);
-        if (p.availabilityBadge) metaBullets.push(`- **${t('doc_status_badge')}**: ${localizeCanonicalText(p.availabilityBadge)}`);
+        if (p.location) metaBullets.push(`- **${td('doc_location')}**: ${p.location}`);
+        if (p.industry) metaBullets.push(`- **${td('doc_industry')}**: ${p.industry}`);
+        if (p.canonicalUrl) metaBullets.push(`- **${td('doc_linkedin_url')}**: ${p.canonicalUrl}`);
+        if (p.availabilityBadge) metaBullets.push(`- **${td('doc_status_badge')}**: ${localizeCanonicalText(p.availabilityBadge, loc)}`);
         const networkBits = [
-            p.connectionDegree ? t('doc_degree', { val: p.connectionDegree }) : '',
-            p.followers ? t('doc_followers', { val: p.followers }) : '',
-            p.connections ? t('doc_connections', { val: p.connections }) : '',
+            p.connectionDegree ? td('doc_degree', { val: p.connectionDegree }) : '',
+            p.followers ? td('doc_followers', { val: p.followers }) : '',
+            p.connections ? td('doc_connections', { val: p.connections }) : '',
         ].filter(Boolean);
-        if (networkBits.length > 0) metaBullets.push(`- **${t('doc_network')}**: ${networkBits.join(' · ')}`);
-        if (p.mutualConnections) metaBullets.push(`- **${t('doc_mutual_connections')}**: ${p.mutualConnections}`);
+        if (networkBits.length > 0) metaBullets.push(`- **${td('doc_network')}**: ${networkBits.join(' · ')}`);
+        if (p.mutualConnections) metaBullets.push(`- **${td('doc_mutual_connections')}**: ${p.mutualConnections}`);
 
         const ci = p.contactInfo || {};
-        if (ci.email) metaBullets.push(`- **${t('doc_email')}**: ${ci.email}`);
-        if (ci.phones && ci.phones.length > 0) metaBullets.push(`- **${t('doc_phone')}**: ${ci.phones.join(', ')}`);
+        if (ci.email) metaBullets.push(`- **${td('doc_email')}**: ${ci.email}`);
+        if (ci.phones && ci.phones.length > 0) metaBullets.push(`- **${td('doc_phone')}**: ${ci.phones.join(', ')}`);
         if (ci.websites && ci.websites.length > 0) {
-            metaBullets.push(`- **${t('doc_websites')}**: ${ci.websites.map((w) => `[${w.label || w.url}](${w.url})`).join(' · ')}`);
+            metaBullets.push(`- **${td('doc_websites')}**: ${ci.websites.map((w) => `[${w.label || w.url}](${w.url})`).join(' · ')}`);
         }
-        if (ci.twitter && ci.twitter.length > 0) metaBullets.push(`- **${t('doc_twitter')}**: ${ci.twitter.join(', ')}`);
-        if (ci.connectedSince) metaBullets.push(`- **${t('doc_connected_since')}**: ${ci.connectedSince}`);
+        if (ci.twitter && ci.twitter.length > 0) metaBullets.push(`- **${td('doc_twitter')}**: ${ci.twitter.join(', ')}`);
+        if (ci.connectedSince) metaBullets.push(`- **${td('doc_connected_since')}**: ${ci.connectedSince}`);
         if (metaBullets.length > 0) {
             lines.push(...metaBullets, '');
         }
 
         // Executive Career Intelligence Snapshot (Deterministic Local Analytics)
         if (CONFIG.includeAnalytics) {
-            lines.push(`${subPrefix} ${t('doc_career_snapshot')}`);
+            lines.push(`${subPrefix} ${td('doc_career_snapshot')}`);
             lines.push('');
-            lines.push(`| ${t('doc_tbl_metric')} | ${t('doc_tbl_value')} |`);
+            lines.push(`| ${td('doc_tbl_metric')} | ${td('doc_tbl_value')} |`);
             lines.push('| :--- | :--- |');
             const overlapNote = a.overlapMonths > 0
-                ? t('doc_overlap_note', { overlap: localizeMonthsHuman(a.overlapMonths) })
+                ? td('doc_overlap_note', { overlap: localizeMonthsHuman(a.overlapMonths, loc) })
                 : '';
-            lines.push(`| **${t('doc_metric_net_exp')}** | ${mdCell(t('doc_net_exp_val', { human: localizeDurationString(a.netExperienceHuman), years: a.netExperienceYears, overlapNote }))} |`);
-            lines.push(`| **${t('doc_metric_current_role')}** | ${mdCell(a.currentRole ? `${a.currentRole}${a.currentCompany ? ` @ ${a.currentCompany}` : ''} (${localizeDurationString(a.currentRoleTenure)})` : t('val_na'))} |`);
-            lines.push(`| **${t('doc_metric_current_company_tenure')}** | ${mdCell(localizeDurationString(a.currentCompanyTenure))} |`);
-            lines.push(`| **${t('doc_metric_footprint')}** | ${mdCell(t('doc_footprint_val', { roles: a.totalRoles, companies: a.uniqueCompanies, avg: localizeDurationString(a.averageCompanyTenure) }))} |`);
-            lines.push(`| **${t('doc_metric_longest_tenure')}** | ${mdCell(localizeDurationString(a.longestCompanyTenure))} |`);
-            lines.push(`| **${t('doc_metric_seniority')}** | ${mdCell(localizeCanonicalText(a.seniorityArc))} |`);
-            lines.push(`| **${t('doc_metric_highest_edu')}** | ${mdCell(localizeCanonicalText(a.highestEducation))} |`);
-            lines.push(`| **${t('doc_metric_skills_evidence')}** | ${mdCell(t('doc_skills_evidence_val', { total: a.totalSkills, verified: a.verifiedSkillsCount }))} |`);
+            lines.push(`| **${td('doc_metric_net_exp')}** | ${mdCell(td('doc_net_exp_val', { human: localizeDurationString(a.netExperienceHuman, loc), years: a.netExperienceYears, overlapNote }))} |`);
+            lines.push(`| **${td('doc_metric_current_role')}** | ${mdCell(a.currentRole ? `${a.currentRole}${a.currentCompany ? ` @ ${a.currentCompany}` : ''} (${localizeDurationString(a.currentRoleTenure, loc)})` : td('val_na'))} |`);
+            lines.push(`| **${td('doc_metric_current_company_tenure')}** | ${mdCell(localizeDurationString(a.currentCompanyTenure, loc))} |`);
+            lines.push(`| **${td('doc_metric_footprint')}** | ${mdCell(td('doc_footprint_val', { roles: a.totalRoles, companies: a.uniqueCompanies, avg: localizeDurationString(a.averageCompanyTenure, loc) }))} |`);
+            lines.push(`| **${td('doc_metric_longest_tenure')}** | ${mdCell(localizeDurationString(a.longestCompanyTenure, loc))} |`);
+            lines.push(`| **${td('doc_metric_seniority')}** | ${mdCell(localizeCanonicalText(a.seniorityArc, loc))} |`);
+            lines.push(`| **${td('doc_metric_highest_edu')}** | ${mdCell(localizeCanonicalText(a.highestEducation, loc))} |`);
+            lines.push(`| **${td('doc_metric_skills_evidence')}** | ${mdCell(td('doc_skills_evidence_val', { total: a.totalSkills, verified: a.verifiedSkillsCount }))} |`);
             lines.push('');
 
             if (a.internalPromotions && a.internalPromotions.length > 0) {
-                lines.push(`**${t('doc_promotions_heading')}**`);
+                lines.push(`**${td('doc_promotions_heading')}**`);
                 for (const pr of a.internalPromotions) {
-                    lines.push(`- **${pr.company}** (${localizeDurationString(pr.totalTenure)}): ${pr.progression}`);
+                    lines.push(`- **${pr.company}** (${localizeDurationString(pr.totalTenure, loc)}): ${pr.progression}`);
                 }
                 lines.push('');
             }
 
             if (a.careerGaps && a.careerGaps.length > 0) {
-                lines.push(`**${t('doc_gaps_heading')}**`);
+                lines.push(`**${td('doc_gaps_heading')}**`);
                 for (const g of a.careerGaps) {
-                    lines.push(`- ${t('doc_gap_item', { from: g.from, to: g.to, duration: localizeDurationString(g.humanDuration) })}`);
+                    lines.push(`- ${td('doc_gap_item', { from: g.from, to: g.to, duration: localizeDurationString(g.humanDuration, loc) })}`);
                 }
                 lines.push('');
             }
@@ -5567,29 +5704,29 @@
 
         // About / Summary
         if (p.about) {
-            lines.push(`${subPrefix} ${t('sec_about')}`, '', p.about, '');
+            lines.push(`${subPrefix} ${td('sec_about')}`, '', p.about, '');
         }
 
         // Experience
         if (p.experience && p.experience.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_experience')} (${p.experience.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_experience')} (${p.experience.length})`, '');
             for (const role of p.experience) {
-                const headerParts = [role.title || t('doc_role_fallback')];
+                const headerParts = [role.title || td('doc_role_fallback')];
                 if (role.company) headerParts.push(`@ ${role.company}`);
                 lines.push(`${itemPrefix} ${headerParts.join(' ')}`);
 
                 const subMeta = [];
-                const drText = localizeDateRange(role.dateRange);
+                const drText = localizeDateRange(role.dateRange, loc);
                 if (drText) {
-                    const dur = role.dateRange?.durationMonths ? ` (${localizeMonthsHuman(role.dateRange.durationMonths)})` : (role.dateRange?.rawDuration ? ` (${localizeDurationString(role.dateRange.rawDuration)})` : '');
-                    subMeta.push(`**${t('doc_dates')}**: ${drText}${dur}`);
+                    const dur = role.dateRange?.durationMonths ? ` (${localizeMonthsHuman(role.dateRange.durationMonths, loc)})` : (role.dateRange?.rawDuration ? ` (${localizeDurationString(role.dateRange.rawDuration, loc)})` : '');
+                    subMeta.push(`**${td('doc_dates')}**: ${drText}${dur}`);
                 }
-                if (role.employmentType) subMeta.push(`**${t('doc_type')}**: ${localizeCanonicalText(role.employmentType)}`);
+                if (role.employmentType) subMeta.push(`**${td('doc_type')}**: ${localizeCanonicalText(role.employmentType, loc)}`);
                 if (role.location || role.workplaceType) {
-                    subMeta.push(`**${t('doc_location')}**: ${[role.location, localizeCanonicalText(role.workplaceType)].filter(Boolean).join(' · ')}`);
+                    subMeta.push(`**${td('doc_location')}**: ${[role.location, localizeCanonicalText(role.workplaceType, loc)].filter(Boolean).join(' · ')}`);
                 }
-                if (role.isGroupedPromotion) subMeta.push(`**${t('doc_track_multi')}**: ${t('doc_track_multi_val')}`);
-                if (role.companyUrl) subMeta.push(`[${t('doc_company_page')}](${role.companyUrl})`);
+                if (role.isGroupedPromotion) subMeta.push(`**${td('doc_track_multi')}**: ${td('doc_track_multi_val')}`);
+                if (role.companyUrl) subMeta.push(`[${td('doc_company_page')}](${role.companyUrl})`);
                 if (subMeta.length > 0) lines.push(subMeta.join(' | '));
                 lines.push('');
 
@@ -5597,41 +5734,41 @@
                     lines.push(role.description, '');
                 }
                 if (role.skills && role.skills.length > 0) {
-                    lines.push(`*${t('doc_role_skills')}*: ${role.skills.join(' · ')}`, '');
+                    lines.push(`*${td('doc_role_skills')}*: ${role.skills.join(' · ')}`, '');
                 }
                 if (role.media && role.media.length > 0) {
-                    lines.push(`*${t('doc_attachments')}*: ${role.media.map((m) => `[${m.title}](${m.url})`).join(' · ')}`, '');
+                    lines.push(`*${td('doc_attachments')}*: ${role.media.map((m) => `[${m.title}](${m.url})`).join(' · ')}`, '');
                 }
             }
         }
 
         // Education
         if (p.education && p.education.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_education')} (${p.education.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_education')} (${p.education.length})`, '');
             for (const edu of p.education) {
                 lines.push(`${itemPrefix} ${edu.school}`);
                 const degLine = [edu.degree, edu.fieldOfStudy].filter(Boolean).join(', ');
                 const edMeta = [];
-                if (degLine) edMeta.push(`**${t('doc_degree_label')}**: ${degLine}`);
-                const dr = localizeDateRange(edu.dateRange);
-                if (dr) edMeta.push(`**${t('doc_dates')}**: ${dr}`);
-                if (edu.grade) edMeta.push(`**${t('doc_grade_gpa')}**: ${edu.grade}`);
+                if (degLine) edMeta.push(`**${td('doc_degree_label')}**: ${degLine}`);
+                const dr = localizeDateRange(edu.dateRange, loc);
+                if (dr) edMeta.push(`**${td('doc_dates')}**: ${dr}`);
+                if (edu.grade) edMeta.push(`**${td('doc_grade_gpa')}**: ${edu.grade}`);
                 if (edMeta.length > 0) lines.push(edMeta.join(' | '));
-                if (edu.activities) lines.push(`- **${t('doc_activities')}**: ${edu.activities}`);
+                if (edu.activities) lines.push(`- **${td('doc_activities')}**: ${edu.activities}`);
                 if (edu.description) lines.push('', edu.description);
-                if (edu.skills && edu.skills.length > 0) lines.push(`*${t('sec_skills')}*: ${edu.skills.join(' · ')}`);
+                if (edu.skills && edu.skills.length > 0) lines.push(`*${td('sec_skills')}*: ${edu.skills.join(' · ')}`);
                 lines.push('');
             }
         }
 
         // Licenses & Certifications
         if (p.certifications && p.certifications.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_certifications')} (${p.certifications.length})`, '');
-            lines.push(`| ${t('doc_cert_col_name')} | ${t('doc_cert_col_issuer')} | ${t('doc_cert_col_dates')} | ${t('doc_cert_col_cred')} |`);
+            lines.push(`${subPrefix} ${td('sec_certifications')} (${p.certifications.length})`, '');
+            lines.push(`| ${td('doc_cert_col_name')} | ${td('doc_cert_col_issuer')} | ${td('doc_cert_col_dates')} | ${td('doc_cert_col_cred')} |`);
             lines.push('| :--- | :--- | :--- | :--- |');
             for (const c of p.certifications) {
-                const dates = [c.issueDate, c.expirationDate ? t('doc_exp_prefix', { date: c.expirationDate }) : ''].filter(Boolean).join(' · ') || '—';
-                const cred = [c.credentialId, c.credentialUrl ? `[${t('doc_verify')}](${c.credentialUrl})` : ''].filter(Boolean).join(' · ') || '—';
+                const dates = [c.issueDate, c.expirationDate ? td('doc_exp_prefix', { date: c.expirationDate }) : ''].filter(Boolean).join(' · ') || '—';
+                const cred = [c.credentialId, c.credentialUrl ? `[${td('doc_verify')}](${c.credentialUrl})` : ''].filter(Boolean).join(' · ') || '—';
                 lines.push(`| ${mdCell(c.name)} | ${mdCell(c.issuer)} | ${mdCell(dates)} | ${cred} |`);
             }
             lines.push('');
@@ -5639,31 +5776,31 @@
 
         // Projects
         if (p.projects && p.projects.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_projects')} (${p.projects.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_projects')} (${p.projects.length})`, '');
             for (const pr of p.projects) {
                 lines.push(`${itemPrefix} ${pr.name}`);
                 const pm = [];
-                const dr = localizeDateRange(pr.dateRange);
-                if (dr) pm.push(`**${t('doc_dates')}**: ${dr}`);
-                if (pr.associatedWith) pm.push(`**${t('doc_associated_with')}**: ${pr.associatedWith}`);
-                if (pr.url) pm.push(`[${t('doc_project_link')}](${pr.url})`);
+                const dr = localizeDateRange(pr.dateRange, loc);
+                if (dr) pm.push(`**${td('doc_dates')}**: ${dr}`);
+                if (pr.associatedWith) pm.push(`**${td('doc_associated_with')}**: ${pr.associatedWith}`);
+                if (pr.url) pm.push(`[${td('doc_project_link')}](${pr.url})`);
                 if (pm.length > 0) lines.push(pm.join(' | '));
                 if (pr.description) lines.push('', pr.description);
-                if (pr.skills && pr.skills.length > 0) lines.push(`*${t('sec_skills')}*: ${pr.skills.join(' · ')}`);
+                if (pr.skills && pr.skills.length > 0) lines.push(`*${td('sec_skills')}*: ${pr.skills.join(' · ')}`);
                 lines.push('');
             }
         }
 
         // Skills & Evidence Matrix
         if (p.skills && p.skills.length > 0) {
-            lines.push(`${subPrefix} ${t('doc_skills_matrix_title', { count: p.skills.length })}`, '');
+            lines.push(`${subPrefix} ${td('doc_skills_matrix_title', { count: p.skills.length })}`, '');
             const matrix = a.skillEvidenceMatrix || [];
             const roleVerified = matrix.filter((s) => s.evidenceLevel === 'Role-Verified');
             const otherSkills = matrix.filter((s) => s.evidenceLevel !== 'Role-Verified');
 
             if (roleVerified.length > 0) {
-                lines.push(`**${t('doc_skills_verified_heading')}**`);
-                lines.push(`| ${t('doc_skill_col_name')} | ${t('doc_skill_col_mentions')} | ${t('doc_skill_col_endorsements')} |`);
+                lines.push(`**${td('doc_skills_verified_heading')}**`);
+                lines.push(`| ${td('doc_skill_col_name')} | ${td('doc_skill_col_mentions')} | ${td('doc_skill_col_endorsements')} |`);
                 lines.push('| :--- | :---: | :---: |');
                 for (const s of roleVerified) {
                     lines.push(`| ${mdCell(s.name)} | ${s.roleMentions} | ${s.endorsements ?? '—'} |`);
@@ -5671,7 +5808,7 @@
                 lines.push('');
             }
             if (otherSkills.length > 0) {
-                lines.push(`**${t('doc_skills_additional_heading', { count: otherSkills.length })}**`);
+                lines.push(`**${td('doc_skills_additional_heading', { count: otherSkills.length })}**`);
                 lines.push(otherSkills.map((s) => (s.endorsements ? `${s.name} (${s.endorsements})` : s.name)).join(' · '));
                 lines.push('');
             }
@@ -5679,10 +5816,10 @@
 
         // Recommendations
         if (p.recommendations && p.recommendations.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_recommendations')} (${p.recommendations.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_recommendations')} (${p.recommendations.length})`, '');
             for (const rec of p.recommendations) {
-                const by = rec.authorName ? `**${rec.authorName}**${rec.authorHeadline ? ` — ${rec.authorHeadline}` : ''}` : t('doc_recommender_fallback');
-                lines.push(`- ${by}${rec.relationship ? ` *(${rec.relationship})*` : ''}${rec.authorUrl ? ` ([${t('doc_profile_link')}](${rec.authorUrl}))` : ''}`);
+                const by = rec.authorName ? `**${rec.authorName}**${rec.authorHeadline ? ` — ${rec.authorHeadline}` : ''}` : td('doc_recommender_fallback');
+                lines.push(`- ${by}${rec.relationship ? ` *(${rec.relationship})*` : ''}${rec.authorUrl ? ` ([${td('doc_profile_link')}](${rec.authorUrl}))` : ''}`);
                 lines.push(`  > ${rec.text.replace(/\n+/g, '\n  > ')}`);
                 lines.push('');
             }
@@ -5690,8 +5827,8 @@
 
         // Languages
         if (p.languages && p.languages.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_languages')} (${p.languages.length})`, '');
-            lines.push(`| ${t('doc_lang_col_lang')} | ${t('doc_lang_col_prof')} |`);
+            lines.push(`${subPrefix} ${td('sec_languages')} (${p.languages.length})`, '');
+            lines.push(`| ${td('doc_lang_col_lang')} | ${td('doc_lang_col_prof')} |`);
             lines.push('| :--- | :--- |');
             for (const l of p.languages) {
                 lines.push(`| ${mdCell(l.language)} | ${mdCell(l.proficiency)} |`);
@@ -5701,9 +5838,9 @@
 
         // Publications
         if (p.publications && p.publications.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_publications')} (${p.publications.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_publications')} (${p.publications.length})`, '');
             for (const pub of p.publications) {
-                lines.push(`- **${pub.title}**${pub.publisherAndDate ? ` — ${pub.publisherAndDate}` : ''}${pub.url ? ` ([${t('doc_link')}](${pub.url}))` : ''}`);
+                lines.push(`- **${pub.title}**${pub.publisherAndDate ? ` — ${pub.publisherAndDate}` : ''}${pub.url ? ` ([${td('doc_link')}](${pub.url}))` : ''}`);
                 if (pub.description) lines.push(`  ${pub.description.replace(/\n+/g, ' ')}`);
             }
             lines.push('');
@@ -5711,9 +5848,9 @@
 
         // Patents
         if (p.patents && p.patents.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_patents')} (${p.patents.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_patents')} (${p.patents.length})`, '');
             for (const pat of p.patents) {
-                lines.push(`- **${pat.title}**${pat.patentMeta ? ` — ${pat.patentMeta}` : ''}${pat.url ? ` ([${t('doc_link')}](${pat.url}))` : ''}`);
+                lines.push(`- **${pat.title}**${pat.patentMeta ? ` — ${pat.patentMeta}` : ''}${pat.url ? ` ([${td('doc_link')}](${pat.url}))` : ''}`);
                 if (pat.description) lines.push(`  ${pat.description.replace(/\n+/g, ' ')}`);
             }
             lines.push('');
@@ -5721,7 +5858,7 @@
 
         // Honors & Awards
         if (p.honors && p.honors.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_honors')} (${p.honors.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_honors')} (${p.honors.length})`, '');
             for (const h of p.honors) {
                 lines.push(`- **${h.title}**${h.issuerAndDate ? ` — ${h.issuerAndDate}` : ''}`);
                 if (h.description) lines.push(`  ${h.description.replace(/\n+/g, ' ')}`);
@@ -5731,9 +5868,9 @@
 
         // Volunteering
         if (p.volunteering && p.volunteering.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_volunteering')} (${p.volunteering.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_volunteering')} (${p.volunteering.length})`, '');
             for (const v of p.volunteering) {
-                const dr = localizeDateRange(v.dateRange);
+                const dr = localizeDateRange(v.dateRange, loc);
                 lines.push(`- **${v.role}**${v.organization ? ` @ ${v.organization}` : ''}${dr ? ` (${dr})` : ''}`);
                 if (v.description) lines.push(`  ${v.description.replace(/\n+/g, ' ')}`);
             }
@@ -5742,23 +5879,23 @@
 
         // Test Scores
         if (p.testScores && p.testScores.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_testScores')} (${p.testScores.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_testScores')} (${p.testScores.length})`, '');
             for (const ts of p.testScores) {
-                lines.push(`- **${ts.name}**: ${ts.scoreAndDate || t('val_recorded')}${ts.description ? ` — ${ts.description}` : ''}`);
+                lines.push(`- **${ts.name}**: ${ts.scoreAndDate || td('val_recorded')}${ts.description ? ` — ${ts.description}` : ''}`);
             }
             lines.push('');
         }
 
         // Courses
         if (p.courses && p.courses.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_courses')} (${p.courses.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_courses')} (${p.courses.length})`, '');
             lines.push(p.courses.map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join(' · '));
             lines.push('');
         }
 
         // Organizations
         if (p.organizations && p.organizations.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_organizations')} (${p.organizations.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_organizations')} (${p.organizations.length})`, '');
             for (const o of p.organizations) {
                 lines.push(`- **${o.name}**${o.roleAndDate ? ` — ${o.roleAndDate}` : ''}${o.description ? `: ${o.description}` : ''}`);
             }
@@ -5767,9 +5904,9 @@
 
         // Featured
         if (p.featured && p.featured.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_featured')} (${p.featured.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_featured')} (${p.featured.length})`, '');
             for (const f of p.featured) {
-                lines.push(`- **${f.title}**${f.subtitle ? ` — ${f.subtitle}` : ''}${f.url ? ` ([${t('doc_link')}](${f.url}))` : ''}`);
+                lines.push(`- **${f.title}**${f.subtitle ? ` — ${f.subtitle}` : ''}${f.url ? ` ([${td('doc_link')}](${f.url}))` : ''}`);
                 if (f.description) lines.push(`  ${f.description.replace(/\n+/g, ' ')}`);
             }
             lines.push('');
@@ -5777,37 +5914,37 @@
 
         // Recent Activity
         if (CONFIG.includeActivity && p.activity && p.activity.length > 0) {
-            lines.push(`${subPrefix} ${t('doc_recent_activity_signals', { count: p.activity.length })}`, '');
+            lines.push(`${subPrefix} ${td('doc_recent_activity_signals', { count: p.activity.length })}`, '');
             for (const act of p.activity) {
-                lines.push(`- ${act.excerpt}${act.url ? ` ([${t('doc_post')}](${act.url}))` : ''}`);
+                lines.push(`- ${act.excerpt}${act.url ? ` ([${td('doc_post')}](${act.url}))` : ''}`);
             }
             lines.push('');
         }
 
         // Interests
         if (CONFIG.includeInterests && p.interests && p.interests.length > 0) {
-            lines.push(`${subPrefix} ${t('sec_interests')} (${p.interests.length})`, '');
+            lines.push(`${subPrefix} ${td('sec_interests')} (${p.interests.length})`, '');
             lines.push(p.interests.map((it) => (it.meta ? `${it.name} (${it.meta})` : it.name)).join(' · '));
             lines.push('');
         }
 
         // Data Completeness & Provenance Audit
         if (CONFIG.includeCompletenessAudit && comp.sections) {
-            lines.push(`${subPrefix} ${t('doc_audit_title')}`);
-            lines.push(t('doc_audit_line1', {
-                depth: localizeDepth(record.captureDepth || CONFIG.captureDepth),
-                stack: localizeStack(record.stackDetected) || t('lang_auto'),
-                sources: (comp.sources || ['Live DOM']).map(localizeSource).join(', '),
+            lines.push(`${subPrefix} ${td('doc_audit_title')}`);
+            lines.push(td('doc_audit_line1', {
+                depth: localizeDepth(record.captureDepth || CONFIG.captureDepth, loc),
+                stack: localizeStack(record.stackDetected, loc) || td('val_auto'),
+                sources: (comp.sources || ['Live DOM']).map((s) => localizeSource(s, loc)).join(', '),
             }));
-            lines.push(t('doc_audit_line2', {
+            lines.push(td('doc_audit_line2', {
                 score: comp.scorePercent ?? 100,
                 complete: comp.completeSections ?? 0,
                 detected: comp.detectedSections ?? 0,
             }));
             const partials = Object.entries(comp.sections).filter(([, s]) => s.status === 'partial');
             if (partials.length > 0) {
-                lines.push(t('doc_audit_partial', {
-                    items: partials.map(([k, s]) => `${localizeSectionKey(k)} (${s.captured}/${s.expectedTotal})`).join(', '),
+                lines.push(td('doc_audit_partial', {
+                    items: partials.map(([k, s]) => `${localizeSectionKey(k, loc)} (${s.captured}/${s.expectedTotal})`).join(', '),
                 }));
             }
             lines.push('');
@@ -5819,6 +5956,8 @@
     function generateJobMarkdown(record, options = {}) {
         const j = record.job || {};
         const a = record.analytics || computeJobAnalytics(j);
+        const loc = (options.locale === 'zh' || options.locale === 'en') ? options.locale : resolveRecordContentLocale(record);
+        const td = (key, vars = null) => tFor(loc, key, vars);
         const promptId = options.promptPreset ?? CONFIG.aiPromptPreset;
         const preset = AI_PROMPT_PRESETS[promptId] || AI_PROMPT_PRESETS.none;
         const lines = [];
@@ -5843,7 +5982,8 @@
         }
 
         if (!options.embeddedInDossier && preset.id !== 'none') {
-            lines.push(preset.buildHeader(`${j.title} at ${j.company}`));
+            const subject = loc === 'zh' ? `${j.company} - ${j.title}` : `${j.title} at ${j.company}`;
+            lines.push(preset.buildHeader(subject, loc));
         }
 
         const headingPrefix = options.embeddedInDossier ? '##' : '#';
@@ -5852,55 +5992,55 @@
         lines.push(`${headingPrefix} ${j.title} — ${j.company}`, '');
 
         // Structured Metadata Table
-        lines.push(`| ${t('doc_job_col_field')} | ${t('doc_job_col_details')} |`);
+        lines.push(`| ${td('doc_job_col_field')} | ${td('doc_job_col_details')} |`);
         lines.push('| :--- | :--- |');
-        lines.push(`| **${t('doc_job_company')}** | ${j.companyUrl ? `[${mdCell(j.company)}](${j.companyUrl})` : mdCell(j.company)} |`);
-        lines.push(`| **${t('doc_job_loc_mode')}** | ${mdCell([j.location, localizeCanonicalText(j.workplaceType)].filter(Boolean).join(' · ') || t('val_not_specified'))} |`);
-        lines.push(`| **${t('doc_job_emp_level')}** | ${mdCell([localizeCanonicalText(j.employmentType), j.seniorityLevel].filter(Boolean).join(' · ') || t('val_not_specified'))} |`);
-        lines.push(`| **${t('doc_job_comp')}** | ${mdCell(localizeCanonicalText(a.salaryDetected))} |`);
-        lines.push(`| **${t('doc_job_posted')}** | ${mdCell([j.postedDate, j.applicantsText].filter(Boolean).join(' · ') || t('val_not_shown'))} |`);
-        lines.push(`| **${t('doc_job_channel')}** | ${mdCell(localizeCanonicalText(j.applyType))}${j.externalApplyUrl ? ` ([${t('doc_job_apply_link')}](${j.externalApplyUrl}))` : ''} |`);
-        lines.push(`| **${t('doc_job_url')}** | ${j.canonicalUrl || '—'} |`);
+        lines.push(`| **${td('doc_job_company')}** | ${j.companyUrl ? `[${mdCell(j.company)}](${j.companyUrl})` : mdCell(j.company)} |`);
+        lines.push(`| **${td('doc_job_loc_mode')}** | ${mdCell([j.location, localizeCanonicalText(j.workplaceType, loc)].filter(Boolean).join(' · ') || td('val_not_specified'))} |`);
+        lines.push(`| **${td('doc_job_emp_level')}** | ${mdCell([localizeCanonicalText(j.employmentType, loc), j.seniorityLevel].filter(Boolean).join(' · ') || td('val_not_specified'))} |`);
+        lines.push(`| **${td('doc_job_comp')}** | ${mdCell(localizeCanonicalText(a.salaryDetected, loc))} |`);
+        lines.push(`| **${td('doc_job_posted')}** | ${mdCell([j.postedDate, j.applicantsText].filter(Boolean).join(' · ') || td('val_not_shown'))} |`);
+        lines.push(`| **${td('doc_job_channel')}** | ${mdCell(localizeCanonicalText(j.applyType, loc))}${j.externalApplyUrl ? ` ([${td('doc_job_apply_link')}](${j.externalApplyUrl}))` : ''} |`);
+        lines.push(`| **${td('doc_job_url')}** | ${j.canonicalUrl || '—'} |`);
         lines.push('');
 
         if (CONFIG.includeAnalytics) {
-            lines.push(`${subPrefix} ${t('doc_job_signals_title')}`);
-            lines.push(`- **${t('doc_job_stated_exp')}**: ${localizeCanonicalText(a.experienceRequirement)}`);
-            lines.push(`- **${t('doc_job_edu_signals')}**: ${(a.educationSignals || []).map(localizeCanonicalText).join(' · ')}`);
+            lines.push(`${subPrefix} ${td('doc_job_signals_title')}`);
+            lines.push(`- **${td('doc_job_stated_exp')}**: ${localizeCanonicalText(a.experienceRequirement, loc)}`);
+            lines.push(`- **${td('doc_job_edu_signals')}**: ${(a.educationSignals || []).map((v) => localizeCanonicalText(v, loc)).join(' · ')}`);
             if (a.languageSignals && a.languageSignals.length > 0) {
-                lines.push(`- **${t('doc_job_lang_signals')}**: ${a.languageSignals.join(' · ')}`);
+                lines.push(`- **${td('doc_job_lang_signals')}**: ${a.languageSignals.join(' · ')}`);
             }
             if (a.detectedTools && a.detectedTools.length > 0) {
-                lines.push(`- **${t('doc_job_detected_tools')}**: ${a.detectedTools.join(' · ')}`);
+                lines.push(`- **${td('doc_job_detected_tools')}**: ${a.detectedTools.join(' · ')}`);
             }
             if (j.skillsListed && j.skillsListed.length > 0) {
-                lines.push(`- **${t('doc_job_listed_skills')}**: ${j.skillsListed.join(' · ')}`);
+                lines.push(`- **${td('doc_job_listed_skills')}**: ${j.skillsListed.join(' · ')}`);
             }
             lines.push('');
         }
 
         if (j.hiringTeam && j.hiringTeam.length > 0) {
-            lines.push(`${subPrefix} ${t('doc_job_hiring_team', { count: j.hiringTeam.length })}`, '');
+            lines.push(`${subPrefix} ${td('doc_job_hiring_team', { count: j.hiringTeam.length })}`, '');
             for (const member of j.hiringTeam) {
                 const bits = [
                     `**${member.name}**`,
                     member.roleBadge ? `(${member.roleBadge})` : '',
                     member.connectionDegree ? `[${member.connectionDegree}]` : '',
                     member.headline ? `— ${member.headline}` : '',
-                    member.profileUrl ? `· [${t('doc_job_linkedin_profile')}](${member.profileUrl})` : '',
+                    member.profileUrl ? `· [${td('doc_job_linkedin_profile')}](${member.profileUrl})` : '',
                 ].filter(Boolean);
                 lines.push(`- ${bits.join(' ')}`);
             }
             lines.push('');
         }
 
-        lines.push(`${subPrefix} ${t('doc_job_about_verbatim')}`, '');
-        lines.push(j.descriptionMarkdown || j.descriptionPlain || t('doc_job_desc_missing'), '');
+        lines.push(`${subPrefix} ${td('doc_job_about_verbatim')}`, '');
+        lines.push(j.descriptionMarkdown || j.descriptionPlain || td('doc_job_desc_missing'), '');
 
         if (j.companyAbout && (j.companyAbout.description || j.companyAbout.industry || j.companyAbout.size)) {
             const ca = j.companyAbout;
-            lines.push(`${subPrefix} ${t('doc_job_about_company', { company: ca.name || j.company })}`, '');
-            const cMeta = [ca.industry, ca.size, ca.followers ? t('doc_followers_count', { count: ca.followers }) : ''].filter(Boolean);
+            lines.push(`${subPrefix} ${td('doc_job_about_company', { company: ca.name || j.company })}`, '');
+            const cMeta = [ca.industry, ca.size, ca.followers ? td('doc_followers_count', { count: ca.followers }) : ''].filter(Boolean);
             if (cMeta.length > 0) lines.push(`*${cMeta.join(' · ')}*`, '');
             if (ca.description) lines.push(ca.description, '');
         }
@@ -5911,6 +6051,8 @@
     function generateDossierMarkdown(records, options = {}) {
         const jobs = records.filter((r) => r.entityType === 'job');
         const profiles = records.filter((r) => r.entityType === 'profile');
+        const loc = (options.locale === 'zh' || options.locale === 'en') ? options.locale : resolveDossierContentLocale(records);
+        const td = (key, vars = null) => tFor(loc, key, vars);
         const promptId = options.promptPreset || (jobs.length > 0 && profiles.length > 0 ? 'interview_pack' : CONFIG.aiPromptPreset);
         const preset = AI_PROMPT_PRESETS[promptId] || AI_PROMPT_PRESETS.none;
         const today = new Date().toISOString().slice(0, 10);
@@ -5928,29 +6070,32 @@
         }
 
         if (preset.id !== 'none') {
-            lines.push(preset.buildHeader());
+            lines.push(preset.buildHeader('', loc));
         }
 
-        lines.push(t('doc_dossier_title', { date: today }), '');
-        lines.push(t('doc_dossier_subtitle', { jobs: jobs.length, profiles: profiles.length }), '');
-        lines.push(t('doc_dossier_index'), '');
-        lines.push(`| # | ${t('doc_dossier_col_type')} | ${t('doc_dossier_col_name')} | ${t('doc_dossier_col_org')} | ${t('doc_dossier_col_captured')} |`);
+        lines.push(td('doc_dossier_title', { date: today }), '');
+        lines.push(td('doc_dossier_subtitle', { jobs: jobs.length, profiles: profiles.length }), '');
+        lines.push(td('doc_dossier_index'), '');
+        lines.push(`| # | ${td('doc_dossier_col_type')} | ${td('doc_dossier_col_name')} | ${td('doc_dossier_col_org')} | ${td('doc_dossier_col_captured')} |`);
         lines.push('| :---: | :--- | :--- | :--- | :--- |');
         records.forEach((r, idx) => {
             if (r.entityType === 'job') {
-                lines.push(`| ${idx + 1} | ${t('doc_type_job')} | ${mdCell(r.job?.title)} | ${mdCell(`${r.job?.company || ''}${r.job?.location ? ` · ${r.job.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
+                lines.push(`| ${idx + 1} | ${td('doc_type_job')} | ${mdCell(r.job?.title)} | ${mdCell(`${r.job?.company || ''}${r.job?.location ? ` · ${r.job.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
             } else {
-                lines.push(`| ${idx + 1} | ${t('doc_type_profile')} | ${mdCell(r.profile?.fullName)} | ${mdCell(`${r.analytics?.currentCompany || ''}${r.profile?.location ? ` · ${r.profile.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
+                lines.push(`| ${idx + 1} | ${td('doc_type_profile')} | ${mdCell(r.profile?.fullName)} | ${mdCell(`${r.analytics?.currentCompany || ''}${r.profile?.location ? ` · ${r.profile.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
             }
         });
         lines.push('', '---', '');
 
+        const embeddedOpts = options.locale === 'zh' || options.locale === 'en'
+            ? { embeddedInDossier: true, locale: options.locale }
+            : { embeddedInDossier: true };
         for (const r of jobs) {
-            lines.push(generateJobMarkdown(r, { embeddedInDossier: true }));
+            lines.push(generateJobMarkdown(r, embeddedOpts));
             lines.push('---', '');
         }
         for (const r of profiles) {
-            lines.push(generateProfileMarkdown(r, { embeddedInDossier: true }));
+            lines.push(generateProfileMarkdown(r, embeddedOpts));
             lines.push('---', '');
         }
 
@@ -6225,18 +6370,20 @@
         return container;
     }
 
-    function renderProfileToPdfContainer(doc, record) {
+    function renderProfileToPdfContainer(doc, record, options = {}) {
         const p = record.profile || {};
         const a = record.analytics || computeProfileAnalytics(p);
         const comp = record.completeness || {};
+        const loc = (options.locale === 'zh' || options.locale === 'en') ? options.locale : resolveRecordContentLocale(record);
+        const td = (key, vars = null) => tFor(loc, key, vars);
         const wrap = el('div', null, null, doc);
 
         // Header
         const header = el('div', { className: 'lue-doc-header' }, null, doc);
         const kickerText = [
-            t('pdf_profile_kicker'),
-            p.availabilityBadge ? `· ${localizeCanonicalText(p.availabilityBadge).toUpperCase()}` : '',
-            p.isVerified ? `· ${t('pdf_verified_tag')}` : '',
+            td('pdf_profile_kicker'),
+            p.availabilityBadge ? `· ${localizeCanonicalText(p.availabilityBadge, loc).toUpperCase()}` : '',
+            p.isVerified ? `· ${td('pdf_verified_tag')}` : '',
         ].filter(Boolean).join(' ');
         header.appendChild(el('div', { className: 'lue-kicker', text: kickerText }, null, doc));
         header.appendChild(el('h1', { className: 'lue-h1', text: `${p.fullName}${p.pronouns ? ` (${p.pronouns})` : ''}` }, null, doc));
@@ -6245,24 +6392,24 @@
         const meta1 = [
             p.location,
             p.industry,
-            p.connectionDegree ? t('pdf_degree_short', { deg: p.connectionDegree }) : '',
-            p.followers ? t('pdf_followers_short', { count: p.followers }) : '',
-            p.connections ? t('pdf_connections_short', { count: p.connections }) : '',
+            p.connectionDegree ? td('pdf_degree_short', { deg: p.connectionDegree }) : '',
+            p.followers ? td('pdf_followers_short', { count: p.followers }) : '',
+            p.connections ? td('pdf_connections_short', { count: p.connections }) : '',
         ].filter(Boolean).join('  ·  ');
         if (meta1) header.appendChild(el('div', { className: 'lue-meta-row', text: meta1 }, null, doc));
 
         const ci = p.contactInfo || {};
         const contactBits = [
-            ci.email ? `${t('doc_email')}: ${ci.email}` : '',
-            ci.phones?.length ? `${t('doc_phone')}: ${ci.phones.join(', ')}` : '',
+            ci.email ? `${td('doc_email')}: ${ci.email}` : '',
+            ci.phones?.length ? `${td('doc_phone')}: ${ci.phones.join(', ')}` : '',
             ci.twitter?.length ? `X: ${ci.twitter.join(', ')}` : '',
-            ci.connectedSince ? t('pdf_connected_short', { date: ci.connectedSince }) : '',
+            ci.connectedSince ? td('pdf_connected_short', { date: ci.connectedSince }) : '',
         ].filter(Boolean);
         if (contactBits.length > 0) {
             header.appendChild(el('div', { className: 'lue-meta-row', text: contactBits.join('  ·  ') }, null, doc));
         }
         if (ci.websites && ci.websites.length > 0) {
-            const webRow = el('div', { className: 'lue-meta-row' }, [el('strong', { text: `${t('doc_websites')}: ` }, null, doc)], doc);
+            const webRow = el('div', { className: 'lue-meta-row' }, [el('strong', { text: `${td('doc_websites')}: ` }, null, doc)], doc);
             ci.websites.forEach((w, i) => {
                 if (i > 0) webRow.appendChild(doc.createTextNode('  ·  '));
                 webRow.appendChild(el('a', { href: w.url, text: w.label && w.label !== 'Website' ? `${w.label} (${w.url})` : w.url }, null, doc));
@@ -6271,7 +6418,7 @@
         }
 
         const linkBar = el('div', { className: 'lue-link-bar' }, [
-            t('pdf_exported_profile', { date: (record.capturedAt || new Date().toISOString()).slice(0, 10) }),
+            td('pdf_exported_profile', { date: (record.capturedAt || new Date().toISOString()).slice(0, 10) }),
             el('a', { href: p.canonicalUrl || '#', text: p.canonicalUrl || '' }, null, doc),
         ], doc);
         header.appendChild(linkBar);
@@ -6281,28 +6428,28 @@
         if (CONFIG.includeAnalytics) {
             const kpiGrid = el('div', { className: 'lue-kpi-grid' }, [
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_net_exp') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_net_exp_val', { years: a.netExperienceYears, roles: a.totalRoles }) }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_net_exp') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: td('pdf_kpi_net_exp_val', { years: a.netExperienceYears, roles: a.totalRoles }) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_orgs') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_orgs_val', { count: a.uniqueCompanies, avg: localizeDurationString(a.averageCompanyTenure) }) }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_orgs') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: td('pdf_kpi_orgs_val', { count: a.uniqueCompanies, avg: localizeDurationString(a.averageCompanyTenure, loc) }) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_seniority') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.seniorityCalibration) }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_seniority') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.seniorityCalibration, loc) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_skills_audit') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_skills_audit_val', { count: a.totalSkills, score: comp.scorePercent ?? 100 }) }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_skills_audit') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: td('pdf_kpi_skills_audit_val', { count: a.totalSkills, score: comp.scorePercent ?? 100 }) }, null, doc),
                 ], doc),
             ], doc);
             wrap.appendChild(kpiGrid);
 
             if (a.internalPromotions && a.internalPromotions.length > 0) {
                 const promoDiv = el('div', { className: 'lue-meta-row', style: { marginBottom: '10px' } }, [
-                    el('strong', { text: t('pdf_internal_promotions') }, null, doc),
-                    a.internalPromotions.map((pr) => `${pr.company} (${pr.progression}, ${localizeDurationString(pr.totalTenure)})`).join('  |  '),
+                    el('strong', { text: td('pdf_internal_promotions') }, null, doc),
+                    a.internalPromotions.map((pr) => `${pr.company} (${pr.progression}, ${localizeDurationString(pr.totalTenure, loc)})`).join('  |  '),
                 ], doc);
                 wrap.appendChild(promoDiv);
             }
@@ -6310,29 +6457,29 @@
 
         // About
         if (p.about) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('sec_about') }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: td('sec_about') }, null, doc));
             wrap.appendChild(el('div', { className: 'lue-prose', text: p.about }, null, doc));
         }
 
         // Experience
         if (p.experience && p.experience.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_experience')} (${p.experience.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_experience')} (${p.experience.length})` }, null, doc));
             for (const role of p.experience) {
                 const isCompact = !role.description || role.description.length < 420;
                 const card = el('div', { className: isCompact ? 'lue-card lue-card-compact' : 'lue-card' }, null, doc);
                 card.appendChild(el('div', { className: 'lue-card-title', text: [role.title, role.company ? `@ ${role.company}` : ''].filter(Boolean).join(' ') }, null, doc));
 
-                const dr = localizeDateRange(role.dateRange);
-                const dur = role.dateRange?.durationMonths ? ` (${localizeMonthsHuman(role.dateRange.durationMonths)})` : '';
+                const dr = localizeDateRange(role.dateRange, loc);
+                const dur = role.dateRange?.durationMonths ? ` (${localizeMonthsHuman(role.dateRange.durationMonths, loc)})` : '';
                 const subLine = [
                     dr ? `${dr}${dur}` : '',
-                    localizeCanonicalText(role.employmentType),
-                    [role.location, localizeCanonicalText(role.workplaceType)].filter(Boolean).join(' · '),
+                    localizeCanonicalText(role.employmentType, loc),
+                    [role.location, localizeCanonicalText(role.workplaceType, loc)].filter(Boolean).join(' · '),
                 ].filter(Boolean).join('  ·  ');
                 if (subLine) card.appendChild(el('div', { className: 'lue-card-sub', text: subLine }, null, doc));
                 if (role.description) card.appendChild(el('div', { className: 'lue-prose', text: role.description }, null, doc));
                 if (role.skills && role.skills.length > 0) {
-                    card.appendChild(el('div', { className: 'lue-meta-row', text: t('pdf_skills_prefix', { skills: role.skills.join(' · ') }) }, null, doc));
+                    card.appendChild(el('div', { className: 'lue-meta-row', text: td('pdf_skills_prefix', { skills: role.skills.join(' · ') }) }, null, doc));
                 }
                 wrap.appendChild(card);
             }
@@ -6340,17 +6487,17 @@
 
         // Education
         if (p.education && p.education.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_education')} (${p.education.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_education')} (${p.education.length})` }, null, doc));
             for (const edu of p.education) {
                 const card = el('div', { className: 'lue-card lue-card-compact' }, null, doc);
                 card.appendChild(el('div', { className: 'lue-card-title', text: edu.school }, null, doc));
                 const sub = [
                     [edu.degree, edu.fieldOfStudy].filter(Boolean).join(', '),
-                    localizeDateRange(edu.dateRange),
-                    edu.grade ? t('pdf_grade_prefix', { grade: edu.grade }) : '',
+                    localizeDateRange(edu.dateRange, loc),
+                    edu.grade ? td('pdf_grade_prefix', { grade: edu.grade }) : '',
                 ].filter(Boolean).join('  ·  ');
                 if (sub) card.appendChild(el('div', { className: 'lue-card-sub', text: sub }, null, doc));
-                if (edu.activities) card.appendChild(el('div', { className: 'lue-meta-row', text: t('pdf_activities_prefix', { activities: edu.activities }) }, null, doc));
+                if (edu.activities) card.appendChild(el('div', { className: 'lue-meta-row', text: td('pdf_activities_prefix', { activities: edu.activities }) }, null, doc));
                 if (edu.description) card.appendChild(el('div', { className: 'lue-prose', text: edu.description }, null, doc));
                 wrap.appendChild(card);
             }
@@ -6358,14 +6505,14 @@
 
         // Licenses & Certifications
         if (p.certifications && p.certifications.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_certifications')} (${p.certifications.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_certifications')} (${p.certifications.length})` }, null, doc));
             const table = el('table', { className: 'lue-table' }, [
                 el('thead', null, [
                     el('tr', null, [
-                        el('th', { text: t('doc_cert_col_name') }, null, doc),
-                        el('th', { text: t('doc_cert_col_issuer') }, null, doc),
-                        el('th', { text: t('pdf_cert_col_date') }, null, doc),
-                        el('th', { text: t('pdf_cert_col_id') }, null, doc),
+                        el('th', { text: td('doc_cert_col_name') }, null, doc),
+                        el('th', { text: td('doc_cert_col_issuer') }, null, doc),
+                        el('th', { text: td('pdf_cert_col_date') }, null, doc),
+                        el('th', { text: td('pdf_cert_col_id') }, null, doc),
                     ], doc),
                 ], doc),
             ], doc);
@@ -6374,7 +6521,7 @@
                 tbody.appendChild(el('tr', null, [
                     el('td', { text: c.name }, null, doc),
                     el('td', { text: c.issuer || '—' }, null, doc),
-                    el('td', { text: [c.issueDate, c.expirationDate ? t('pdf_exp_short', { date: c.expirationDate }) : ''].filter(Boolean).join(' · ') || '—' }, null, doc),
+                    el('td', { text: [c.issueDate, c.expirationDate ? td('pdf_exp_short', { date: c.expirationDate }) : ''].filter(Boolean).join(' · ') || '—' }, null, doc),
                     el('td', { text: c.credentialId || '—' }, null, doc),
                 ], doc));
             }
@@ -6384,11 +6531,11 @@
 
         // Projects
         if (p.projects && p.projects.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_projects')} (${p.projects.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_projects')} (${p.projects.length})` }, null, doc));
             for (const pr of p.projects) {
                 const card = el('div', { className: 'lue-card lue-card-compact' }, null, doc);
                 card.appendChild(el('div', { className: 'lue-card-title', text: pr.name }, null, doc));
-                const sub = [localizeDateRange(pr.dateRange), pr.associatedWith].filter(Boolean).join('  ·  ');
+                const sub = [localizeDateRange(pr.dateRange, loc), pr.associatedWith].filter(Boolean).join('  ·  ');
                 if (sub) card.appendChild(el('div', { className: 'lue-card-sub', text: sub }, null, doc));
                 if (pr.description) card.appendChild(el('div', { className: 'lue-prose', text: pr.description }, null, doc));
                 wrap.appendChild(card);
@@ -6397,7 +6544,7 @@
 
         // Skills Matrix (Role-verified highlighted in LinkedIn Blue!)
         if (p.skills && p.skills.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('pdf_skills_sec_title', { total: p.skills.length, verified: a.verifiedSkillsCount }) }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: td('pdf_skills_sec_title', { total: p.skills.length, verified: a.verifiedSkillsCount }) }, null, doc));
             const chips = el('div', { className: 'lue-chip-row' }, null, doc);
             for (const s of (a.skillEvidenceMatrix || [])) {
                 const isVer = s.evidenceLevel === 'Role-Verified';
@@ -6413,7 +6560,7 @@
 
         // Languages
         if (p.languages && p.languages.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_languages')} (${p.languages.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_languages')} (${p.languages.length})` }, null, doc));
             const chips = el('div', { className: 'lue-chip-row' }, null, doc);
             for (const l of p.languages) {
                 chips.appendChild(el('span', { className: 'lue-chip', text: l.proficiency ? `${l.language} — ${l.proficiency}` : l.language }, null, doc));
@@ -6423,7 +6570,7 @@
 
         // Recommendations
         if (p.recommendations && p.recommendations.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_recommendations')} (${p.recommendations.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_recommendations')} (${p.recommendations.length})` }, null, doc));
             for (const rec of p.recommendations) {
                 const box = el('div', { className: 'lue-card-compact' }, [
                     el('div', { className: 'lue-card-title', text: `${rec.authorName}${rec.authorHeadline ? ` — ${rec.authorHeadline}` : ''}` }, null, doc),
@@ -6436,13 +6583,13 @@
 
         // Publications, Patents, Honors, Volunteering, Test Scores, Courses, Organizations, Featured
         const compactListSections = [
-            { title: t('sec_publications'), items: p.publications, fmt: (x) => [`${x.title}${x.publisherAndDate ? ` — ${x.publisherAndDate}` : ''}`, x.description] },
-            { title: t('sec_patents'), items: p.patents, fmt: (x) => [`${x.title}${x.patentMeta ? ` — ${x.patentMeta}` : ''}`, x.description] },
-            { title: t('sec_honors'), items: p.honors, fmt: (x) => [`${x.title}${x.issuerAndDate ? ` — ${x.issuerAndDate}` : ''}`, x.description] },
-            { title: t('sec_volunteering'), items: p.volunteering, fmt: (x) => [`${x.role}${x.organization ? ` @ ${x.organization}` : ''}${x.dateRange ? ` (${localizeDateRange(x.dateRange)})` : ''}`, x.description] },
-            { title: t('sec_testScores'), items: p.testScores, fmt: (x) => [`${x.name}: ${x.scoreAndDate || ''}`, x.description] },
-            { title: t('sec_organizations'), items: p.organizations, fmt: (x) => [`${x.name}${x.roleAndDate ? ` — ${x.roleAndDate}` : ''}`, x.description] },
-            { title: t('sec_featured'), items: p.featured, fmt: (x) => [`${x.title}${x.subtitle ? ` — ${x.subtitle}` : ''}`, x.description] },
+            { title: td('sec_publications'), items: p.publications, fmt: (x) => [`${x.title}${x.publisherAndDate ? ` — ${x.publisherAndDate}` : ''}`, x.description] },
+            { title: td('sec_patents'), items: p.patents, fmt: (x) => [`${x.title}${x.patentMeta ? ` — ${x.patentMeta}` : ''}`, x.description] },
+            { title: td('sec_honors'), items: p.honors, fmt: (x) => [`${x.title}${x.issuerAndDate ? ` — ${x.issuerAndDate}` : ''}`, x.description] },
+            { title: td('sec_volunteering'), items: p.volunteering, fmt: (x) => [`${x.role}${x.organization ? ` @ ${x.organization}` : ''}${x.dateRange ? ` (${localizeDateRange(x.dateRange, loc)})` : ''}`, x.description] },
+            { title: td('sec_testScores'), items: p.testScores, fmt: (x) => [`${x.name}: ${x.scoreAndDate || ''}`, x.description] },
+            { title: td('sec_organizations'), items: p.organizations, fmt: (x) => [`${x.name}${x.roleAndDate ? ` — ${x.roleAndDate}` : ''}`, x.description] },
+            { title: td('sec_featured'), items: p.featured, fmt: (x) => [`${x.title}${x.subtitle ? ` — ${x.subtitle}` : ''}`, x.description] },
         ];
         for (const sec of compactListSections) {
             if (!sec.items || sec.items.length === 0) continue;
@@ -6458,12 +6605,12 @@
         }
 
         if (p.courses && p.courses.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_courses')} (${p.courses.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_courses')} (${p.courses.length})` }, null, doc));
             wrap.appendChild(el('div', { className: 'lue-meta-row', text: p.courses.map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join('  ·  ') }, null, doc));
         }
 
         if (CONFIG.includeActivity && p.activity && p.activity.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_activity')} (${p.activity.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${td('sec_activity')} (${p.activity.length})` }, null, doc));
             for (const act of p.activity) {
                 wrap.appendChild(el('div', { className: 'lue-card lue-card-compact' }, [
                     el('div', { className: 'lue-prose', text: act.excerpt }, null, doc),
@@ -6474,13 +6621,13 @@
         if (CONFIG.includeCompletenessAudit) {
             wrap.appendChild(el('div', {
                 className: 'lue-audit-box',
-                text: t('pdf_audit_footer', {
+                text: td('pdf_audit_footer', {
                     version: VERSION,
-                    depth: localizeDepth(record.captureDepth || CONFIG.captureDepth),
+                    depth: localizeDepth(record.captureDepth || CONFIG.captureDepth, loc),
                     score: comp.scorePercent ?? 100,
                     complete: comp.completeSections ?? 0,
                     detected: comp.detectedSections ?? 0,
-                    sources: (comp.sources || ['Live DOM']).map(localizeSource).join(', '),
+                    sources: (comp.sources || ['Live DOM']).map((s) => localizeSource(s, loc)).join(', '),
                 }),
             }, null, doc));
         }
@@ -6488,20 +6635,22 @@
         return wrap;
     }
 
-    function renderJobToPdfContainer(doc, record) {
+    function renderJobToPdfContainer(doc, record, options = {}) {
         const j = record.job || {};
         const a = record.analytics || computeJobAnalytics(j);
+        const loc = (options.locale === 'zh' || options.locale === 'en') ? options.locale : resolveRecordContentLocale(record);
+        const td = (key, vars = null) => tFor(loc, key, vars);
         const wrap = el('div', null, null, doc);
 
         // Header
         const header = el('div', { className: 'lue-doc-header' }, null, doc);
-        header.appendChild(el('div', { className: 'lue-kicker', text: j.company || t('pdf_job_kicker_default') }, null, doc));
-        header.appendChild(el('h1', { className: 'lue-h1', text: j.title || t('pdf_job_title_default') }, null, doc));
+        header.appendChild(el('div', { className: 'lue-kicker', text: j.company || td('pdf_job_kicker_default') }, null, doc));
+        header.appendChild(el('h1', { className: 'lue-h1', text: j.title || td('pdf_job_title_default') }, null, doc));
 
         const primaryMeta = [
             j.location,
-            localizeCanonicalText(j.workplaceType),
-            localizeCanonicalText(j.employmentType),
+            localizeCanonicalText(j.workplaceType, loc),
+            localizeCanonicalText(j.employmentType, loc),
             j.seniorityLevel,
             j.postedDate,
             j.applicantsText,
@@ -6509,9 +6658,9 @@
         if (primaryMeta) header.appendChild(el('div', { className: 'lue-meta-row', text: primaryMeta }, null, doc));
 
         const linkBar = el('div', { className: 'lue-link-bar' }, [
-            t('pdf_exported_job', {
+            td('pdf_exported_job', {
                 date: (record.capturedAt || new Date().toISOString()).slice(0, 10),
-                channel: localizeCanonicalText(j.applyType || 'Standard'),
+                channel: localizeCanonicalText(j.applyType || 'Standard', loc),
             }),
             el('a', { href: j.canonicalUrl || '#', text: j.canonicalUrl || '' }, null, doc),
         ], doc);
@@ -6522,20 +6671,20 @@
         if (CONFIG.includeAnalytics) {
             wrap.appendChild(el('div', { className: 'lue-kpi-grid' }, [
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_work_mode') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: [localizeCanonicalText(j.workplaceType), localizeCanonicalText(j.employmentType)].filter(Boolean).join(' · ') || t('val_standard') }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_work_mode') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: [localizeCanonicalText(j.workplaceType, loc), localizeCanonicalText(j.employmentType, loc)].filter(Boolean).join(' · ') || td('val_standard') }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_comp') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.salaryDetected || 'Not disclosed') }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_comp') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.salaryDetected || 'Not disclosed', loc) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_exp_signal') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.experienceRequirement) }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_exp_signal') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.experienceRequirement, loc) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_langs_tools') }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_langs_tools_val', { count: (a.detectedTools || []).length, langs: (a.languageSignals || []).join(', ') || 'EN' }) }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: td('pdf_kpi_langs_tools') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: td('pdf_kpi_langs_tools_val', { count: (a.detectedTools || []).length, langs: (a.languageSignals || []).join(', ') || 'EN' }) }, null, doc),
                 ], doc),
             ], doc));
 
@@ -6555,7 +6704,7 @@
 
         // Hiring Team
         if (j.hiringTeam && j.hiringTeam.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('pdf_job_hiring_team') }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: td('pdf_job_hiring_team') }, null, doc));
             for (const m of j.hiringTeam) {
                 const card = el('div', { className: 'lue-card lue-card-compact' }, [
                     el('div', { className: 'lue-card-title', text: `${m.name}${m.roleBadge ? ` (${m.roleBadge})` : ''}` }, null, doc),
@@ -6567,7 +6716,7 @@
         }
 
         // About the Job
-        wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('pdf_job_about') }, null, doc));
+        wrap.appendChild(el('h2', { className: 'lue-sec-title', text: td('pdf_job_about') }, null, doc));
         if (j._aboutDomNode) {
             const bodyDiv = el('div', { className: 'lue-jd-body' }, null, doc);
             const cleaned = sanitizeJobDomNode(j._aboutDomNode, doc);
@@ -6583,8 +6732,8 @@
         // About the Company
         if (j.companyAbout && (j.companyAbout.description || j.companyAbout.industry)) {
             const ca = j.companyAbout;
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('doc_job_about_company', { company: ca.name || j.company }) }, null, doc));
-            const cMeta = [ca.industry, ca.size, ca.followers ? t('doc_followers_count', { count: ca.followers }) : ''].filter(Boolean).join('  ·  ');
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: td('doc_job_about_company', { company: ca.name || j.company }) }, null, doc));
+            const cMeta = [ca.industry, ca.size, ca.followers ? td('doc_followers_count', { count: ca.followers }) : ''].filter(Boolean).join('  ·  ');
             if (cMeta) wrap.appendChild(el('div', { className: 'lue-card-sub', text: cMeta }, null, doc));
             if (ca.description) wrap.appendChild(el('div', { className: 'lue-prose', text: ca.description }, null, doc));
         }
@@ -6592,7 +6741,7 @@
         return wrap;
     }
 
-    function printPdfFromBuilder(filenameBase, buildBodyFn) {
+    function printPdfFromBuilder(filenameBase, buildBodyFn, docLang = 'en') {
         if (IS_TEST_ENV) return true;
         const safeName = sanitizeFilename(filenameBase);
         const iframe = document.createElement('iframe');
@@ -6606,6 +6755,9 @@
         document.body.appendChild(iframe);
 
         const doc = iframe.contentDocument || iframe.contentWindow.document;
+        if (doc.documentElement) {
+            doc.documentElement.lang = docLang === 'zh' ? 'zh-CN' : 'en';
+        }
         const styleEl = doc.createElement('style');
         styleEl.textContent = buildPdfStyles(CONFIG.pdfPaperSize, CONFIG.pdfDensity);
         doc.head.appendChild(styleEl);
@@ -6635,16 +6787,19 @@
 
     function exportRecordAsPdf(record) {
         const filenameBase = buildExportFilename(record, '');
+        const loc = resolveRecordContentLocale(record);
         return printPdfFromBuilder(filenameBase, (doc) => {
-            if (record.entityType === 'profile') return renderProfileToPdfContainer(doc, record);
-            if (record.entityType === 'job') return renderJobToPdfContainer(doc, record);
+            if (record.entityType === 'profile') return renderProfileToPdfContainer(doc, record, { locale: loc });
+            if (record.entityType === 'job') return renderJobToPdfContainer(doc, record, { locale: loc });
             return null;
-        });
+        }, loc);
     }
 
     function exportDossierAsPdf(records) {
         const today = new Date().toISOString().slice(0, 10);
         const filenameBase = `AI Dossier - ${records.length} Records (${today})`;
+        const loc = resolveDossierContentLocale(records);
+        const td = (key, vars = null) => tFor(loc, key, vars);
         return printPdfFromBuilder(filenameBase, (doc) => {
             const root = el('div', null, null, doc);
             const jobs = records.filter((r) => r.entityType === 'job');
@@ -6652,9 +6807,9 @@
 
             // Cover Summary
             const header = el('div', { className: 'lue-doc-header' }, [
-                el('div', { className: 'lue-kicker', text: t('pdf_dossier_kicker') }, null, doc),
-                el('h1', { className: 'lue-h1', text: t('pdf_dossier_title', { count: records.length }) }, null, doc),
-                el('div', { className: 'lue-meta-row', text: t('pdf_dossier_meta', { jobs: jobs.length, profiles: profiles.length, date: today }) }, null, doc),
+                el('div', { className: 'lue-kicker', text: td('pdf_dossier_kicker') }, null, doc),
+                el('h1', { className: 'lue-h1', text: td('pdf_dossier_title', { count: records.length }) }, null, doc),
+                el('div', { className: 'lue-meta-row', text: td('pdf_dossier_meta', { jobs: jobs.length, profiles: profiles.length, date: today }) }, null, doc),
             ], doc);
             root.appendChild(header);
 
@@ -6662,9 +6817,9 @@
                 el('thead', null, [
                     el('tr', null, [
                         el('th', { text: '#' }, null, doc),
-                        el('th', { text: t('doc_dossier_col_type') }, null, doc),
-                        el('th', { text: t('pdf_dossier_col_entity') }, null, doc),
-                        el('th', { text: t('doc_dossier_col_org') }, null, doc),
+                        el('th', { text: td('doc_dossier_col_type') }, null, doc),
+                        el('th', { text: td('pdf_dossier_col_entity') }, null, doc),
+                        el('th', { text: td('doc_dossier_col_org') }, null, doc),
                     ], doc),
                 ], doc),
             ], doc);
@@ -6672,7 +6827,7 @@
             records.forEach((r, idx) => {
                 tbody.appendChild(el('tr', null, [
                     el('td', { text: String(idx + 1) }, null, doc),
-                    el('td', { text: r.entityType === 'job' ? t('doc_type_job') : t('doc_type_profile') }, null, doc),
+                    el('td', { text: r.entityType === 'job' ? td('doc_type_job') : td('doc_type_profile') }, null, doc),
                     el('td', { text: r.entityType === 'job' ? (r.job?.title || '') : (r.profile?.fullName || '') }, null, doc),
                     el('td', { text: r.entityType === 'job' ? (r.job?.company || '') : ([r.analytics?.currentCompany, r.profile?.location].filter(Boolean).join(' · ')) }, null, doc),
                 ], doc));
@@ -6686,7 +6841,7 @@
                 root.appendChild(sec);
             }
             return root;
-        });
+        }, loc);
     }
 
     function downloadTextFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
@@ -8223,7 +8378,9 @@
             version: VERSION,
             schemaVersion: SCHEMA_VERSION,
             uiLangPref: CONFIG.uiLang,
+            platformLocaleDetected: detectPlatformLocale() || 'none',
             uiLocaleResolved: resolveUiLocale(),
+            exportLocalePolicy: 'content-driven',
             pageContext: ctx,
             detectedStack: detectLinkedInStack(document),
             themeResolved: resolveIsDarkTheme() ? 'dark' : 'light',
@@ -8293,8 +8450,10 @@
         const onRouteChange = () => {
             if (location.href === lastHref) return;
             lastHref = location.href;
+            syncAutoLocale();
             ensureDockMounted();
             setTimeout(() => {
+                syncAutoLocale();
                 scanEmbeddedStores(document, location.href);
                 ensureDockMounted();
             }, 600);
@@ -8386,20 +8545,34 @@
         } catch (_) {}
     }
 
+    function syncAutoLocale() {
+        if (CONFIG.uiLang !== 'auto') return;
+        const nextLocale = resolveUiLocale();
+        if (nextLocale !== lastResolvedLocale) {
+            lastResolvedLocale = nextLocale;
+            registerMenuCommands();
+            uiRefreshAll();
+        }
+    }
+
     // Boot passive sniffer immediately at document-start
     installPassiveNetworkSniffer();
 
     if (!IS_TEST_ENV) {
         registerMenuCommands();
         installKeyboardShortcuts();
-        window.addEventListener('languagechange', () => {
-            if (CONFIG.uiLang === 'auto' && resolveUiLocale() !== lastResolvedLocale) {
-                lastResolvedLocale = resolveUiLocale();
-                registerMenuCommands();
-                uiRefreshAll();
-            }
-        });
+        window.addEventListener('languagechange', syncAutoLocale);
         const bootUi = () => {
+            syncAutoLocale();
+            if (typeof MutationObserver === 'function' && document.documentElement) {
+                try {
+                    const langObserver = new MutationObserver(syncAutoLocale);
+                    langObserver.observe(document.documentElement, {
+                        attributes: true,
+                        attributeFilter: ['lang'],
+                    });
+                } catch (_) {}
+            }
             scanEmbeddedStores(document, location.href);
             ensureDockMounted();
             installSpaNavigationWatcher();
@@ -8419,9 +8592,14 @@
             DEFAULT_CONFIG,
             VALID_UI_LANGS,
             I18N,
+            detectPlatformLocale,
             detectSystemLocale,
             resolveUiLocale,
+            tFor,
             t,
+            detectTextContentLocale,
+            resolveRecordContentLocale,
+            resolveDossierContentLocale,
             AI_PROMPT_PRESETS,
             VOYAGER_STORE,
             getPageContext,

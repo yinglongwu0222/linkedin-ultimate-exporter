@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.1.1 (2026-12-28)
+- **Platform-First UI Locale & Content-Language-Matched Exports**:
+  - Updated `Auto` UI mode to prioritize LinkedIn's displayed page language (`<html lang>` → locale `<meta>` / LinkedIn `lang` cookie → OS/browser `navigator.languages` fallback), with a live `<html lang>` `MutationObserver` and SPA route locale sync while retaining manual `English` / `简体中文` UI overrides.
+  - Decoupled exported document language (Markdown templates, Vector PDF headers/KPIs/dates, and AI Prompt Presets) from the script's UI/OS language: each Profile, Job Posting, and Multi-Entity Dossier now automatically matches the language of the actual LinkedIn content itself (`resolveRecordContentLocale`, with Japanese Kana & Korean Hangul exclusion and weighted CJK/Latin ratio scoring for bilingual tech resumes), eliminating mixed-language output when viewing English LinkedIn pages on a Chinese OS (and vice versa).
+  - Kept `SCHEMA_VERSION = '2.0.0'` JSON schema keys, YAML frontmatter keys, CSV exports, and all 10-language LinkedIn DOM/Voyager capture logic 100% unchanged.
+
 ## v2.1.0 (2026-12-27)
 - **Unified EN/ZH Bilingual Interface (System Default)**:
   - Added a complete English & Simplified Chinese (`I18N`) engine with `uiLang: 'auto'` defaulting to the OS/browser preferred language (`navigator.languages` / `navigator.language`, ignoring LinkedIn's page `lang`) and reactive `languagechange` updates.
