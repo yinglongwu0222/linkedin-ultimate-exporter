@@ -1,8 +1,12 @@
 // ==UserScript==
 // @name         LinkedIn Ultimate Exporter — AI-Ready Profile & Job Intelligence Suite
+// @name:zh-CN   领英终极导出器 — AI 级个人档案与职位情报套件
+// @name:zh      领英终极导出器 — AI 级个人档案与职位情报套件
 // @namespace    https://github.com/yinglongwu0222/linkedin-ultimate-exporter
-// @version      2.0.1
-// @description  Production-grade AI-ready exporter for LinkedIn Profiles & Job Postings: Dual-Stack Classic PVS + Modern SDUI/Flagship-Web + Passive Voyager/GraphQL/SSR JSON fusion, progressive lazy hydration, stealth Contact Info harvester, deterministic Career Intelligence Analytics (deduplicated tenure, promotion detection, career gaps, skill evidence matrix), Hiring Team & Compensation extraction, 4 output engines (Clean Single-Column Vector PDF, YAML-Frontmatter AI Markdown, Typed JSON Schema v2, 1-Click Copy for AI with Prompt Presets), Local Capture Vault with Multi-Entity AI Dossier Bundler (Job + Interviewers), adaptive Light/Dark UI, hotkeys, and 100% pure DOM zero-innerHTML CSP/TrustedTypes safety.
+// @version      2.1.0
+// @description  Production-grade AI-ready exporter for LinkedIn Profiles & Job Postings: Dual-Stack Classic PVS + Modern SDUI/Flagship-Web + Passive Voyager/GraphQL/SSR JSON fusion, progressive lazy hydration, stealth Contact Info harvester, deterministic Career Intelligence Analytics (deduplicated tenure, promotion detection, career gaps, skill evidence matrix), Hiring Team & Compensation extraction, 4 output engines (Clean Single-Column Vector PDF, YAML-Frontmatter AI Markdown, Typed JSON Schema v2, 1-Click Copy for AI with Prompt Presets), Local Capture Vault with Multi-Entity AI Dossier Bundler (Job + Interviewers), EN/ZH bilingual UI following system language, adaptive Light/Dark UI, hotkeys, and 100% pure DOM zero-innerHTML CSP/TrustedTypes safety.
+// @description:zh-CN  专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、跟随系统语言的中英双语界面、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
+// @description:zh     专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、跟随系统语言的中英双语界面、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
 // @author       yinglongwu0222
 // @license      Non-Commercial Open Source (Personal Use Only; see LICENSE)
 // @homepageURL  https://github.com/yinglongwu0222/linkedin-ultimate-exporter
@@ -18,6 +22,7 @@
 // @grant        GM_setValue
 // @grant        GM_deleteValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @grant        GM_addValueChangeListener
 // @grant        GM_addStyle
 // @grant        GM_setClipboard
@@ -45,7 +50,7 @@
      * 0. Global Constants, Defaults, Taxonomies & Zero-innerHTML DOM/SVG Engine
      * ========================================================================= */
 
-    const VERSION = '2.0.1';
+    const VERSION = '2.1.0';
     const SCHEMA_VERSION = '2.0.0';
     const STORAGE_MISSING = '__LUE_MISSING_SENTINEL__';
     const TAB_ID = `lue_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -57,6 +62,7 @@
         STATS: 'lue_v2_stats',
     });
 
+    const VALID_UI_LANGS = new Set(['auto', 'en', 'zh']);
     const VALID_ACTIONS = new Set(['pdf', 'markdown', 'json', 'copy']);
     const VALID_DEPTHS = new Set(['deep', 'fast']);
     const VALID_PAPERS = new Set(['A4', 'Letter']);
@@ -75,6 +81,7 @@
     ]);
 
     const DEFAULT_CONFIG = Object.freeze({
+        uiLang: 'auto',
         defaultAction: 'pdf',
         captureDepth: 'deep',
         autoScrollHydrate: true,
@@ -343,6 +350,8 @@
             id: 'none',
             label: 'Pure Data (No Prompt)',
             shortLabel: 'Pure Data',
+            labelKey: 'preset_none_label',
+            shortLabelKey: 'preset_none_short',
             scope: 'both',
             buildHeader: () => '',
         },
@@ -350,92 +359,60 @@
             id: 'interviewer',
             label: 'Interview Prep — Analyze Interviewer',
             shortLabel: 'Interviewer Prep',
+            labelKey: 'preset_interviewer_label',
+            shortLabelKey: 'preset_interviewer_short',
             scope: 'profile',
-            buildHeader: (name) => [
-                '> **AI Analysis Instructions — Interviewer Intelligence Brief**',
-                `> You are an executive interview strategist. Analyze the LinkedIn profile of **${name || 'this interviewer'}** below and produce:`,
-                '> 1. **Career Arc & Domain DNA**: Core expertise, promotion trajectory, functional priorities, and technical depth.',
-                '> 2. **Likely Evaluation Lens**: What this person cares most about when interviewing candidates (signals from their roles, projects, skills, and posts/recommendations).',
-                '> 3. **Predicted Questions**: 5 sharp role-specific or technical questions they are likely to ask, plus 3 behavioral themes.',
-                '> 4. **Smart Questions to Ask Them**: 4 high-signal, non-generic questions tailored specifically to their background and current team.',
-                '> 5. **Rapport & Common Ground**: Specific hooks to build authentic credibility in the first 3 minutes.',
-                '',
-            ].join('\n'),
+            buildHeader: (name) => t('prompt_interviewer', { name: name || t('prompt_default_interviewer') }),
         },
         candidate: {
             id: 'candidate',
             label: 'Candidate / Peer Benchmark',
             shortLabel: 'Benchmark',
+            labelKey: 'preset_candidate_label',
+            shortLabelKey: 'preset_candidate_short',
             scope: 'profile',
-            buildHeader: (name) => [
-                '> **AI Analysis Instructions — Talent & Career Benchmark**',
-                `> Evaluate **${name || 'this profile'}** objectively using only the evidence provided below:`,
-                '> 1. **Executive Summary & Seniority Calibration**: True scope, progression velocity, and core spikes.',
-                '> 2. **Verified Strengths vs. Unverified Claims**: Cross-check listed skills against actual role/project deliverables.',
-                '> 3. **Career Pattern Analysis**: Tenure stability, promotion velocity, industry pivots, and notable credentials.',
-                '> 4. **Blind Spots & Follow-up Probes**: Key areas to clarify in a screening or technical interview.',
-                '',
-            ].join('\n'),
+            buildHeader: (name) => t('prompt_candidate', { name: name || t('prompt_default_profile') }),
         },
         outreach: {
             id: 'outreach',
             label: 'Cold Outreach & Networking Strategy',
             shortLabel: 'Networking',
+            labelKey: 'preset_outreach_label',
+            shortLabelKey: 'preset_outreach_short',
             scope: 'profile',
-            buildHeader: (name) => [
-                '> **AI Analysis Instructions — High-Conversion Networking & Outreach**',
-                `> Analyze **${name || 'this contact'}** below and craft:`,
-                '> 1. **Personalization Anchors**: 3 specific, non-sycophantic details from their career, education, projects, or posts.',
-                '> 2. **LinkedIn Connection Note** (<= 280 characters, natural, zero buzzwords).',
-                '> 3. **Follow-up Coffee Chat / Referral Message** (<= 110 words, crisp value proposition & low-friction ask).',
-                '',
-            ].join('\n'),
+            buildHeader: (name) => t('prompt_outreach', { name: name || t('prompt_default_contact') }),
         },
         job_fit: {
             id: 'job_fit',
             label: 'Job Fit & Resume Tailoring',
             shortLabel: 'Job Fit & CV',
+            labelKey: 'preset_job_fit_label',
+            shortLabelKey: 'preset_job_fit_short',
             scope: 'job',
-            buildHeader: (title) => [
-                '> **AI Analysis Instructions — Role Deconstruction & CV Alignment**',
-                `> Analyze the job posting for **${title || 'this position'}** below and produce:`,
-                '> 1. **Hard Requirements vs. Nice-to-Haves**: Separate true deal-breakers from wishlist items.',
-                '> 2. **Core Business Problem**: What pain point this hire is expected to solve in the first 90 days.',
-                '> 3. **ATS Keyword & Competency Map**: Top 15 high-priority keywords/tools grouped by category.',
-                '> 4. **Tailoring & Interview Prep Strategy**: Key projects/metrics to spotlight on a CV and likely interview case themes.',
-                '',
-            ].join('\n'),
+            buildHeader: (title) => t('prompt_job_fit', { title: title || t('prompt_default_position') }),
         },
         executive_brief: {
             id: 'executive_brief',
             label: 'Concise Executive Brief',
             shortLabel: 'Exec Brief',
+            labelKey: 'preset_executive_brief_label',
+            shortLabelKey: 'preset_executive_brief_short',
             scope: 'both',
-            buildHeader: () => [
-                '> **AI Analysis Instructions — Concise Executive Briefing**',
-                '> Synthesize the structured LinkedIn dossier below into a crisp 1-page executive brief: TL;DR, Top 5 High-Signal Facts, Key Strengths/Requirements, Notable Gaps or Risks, and Recommended Next Actions.',
-                '',
-            ].join('\n'),
+            buildHeader: () => t('prompt_executive_brief'),
         },
         interview_pack: {
             id: 'interview_pack',
             label: 'Combined Interview Pack (Job + People)',
             shortLabel: 'Interview Pack',
+            labelKey: 'preset_interview_pack_label',
+            shortLabelKey: 'preset_interview_pack_short',
             scope: 'dossier',
-            buildHeader: () => [
-                '> **AI Analysis Instructions — Unified Interview War-Room Pack**',
-                '> Below is a bundled dossier combining the **Target Job Description** and **Key People / Interviewers** involved in the role.',
-                '> Cross-reference the job requirements against each person\'s background and generate:',
-                '> 1. **Role Reality Check**: Compare the official JD against the team\'s actual career DNA and skill set.',
-                '> 2. **Per-Interviewer Playbook**: What each person will probe, how to frame answers for their perspective, and tailored questions to ask each one.',
-                '> 3. **Unified Positioning Narrative**: How to tailor my story, CV emphasis, and technical examples across the full interview loop.',
-                '',
-            ].join('\n'),
+            buildHeader: () => t('prompt_interview_pack'),
         },
     });
 
     /* =========================================================================
-     * 1. Storage Engine, Config Validation & Local Capture Vault
+     * 1. Storage Engine, Config Validation, Unified EN/ZH i18n & Local Vault
      * ========================================================================= */
 
     function gmGetRaw(key) {
@@ -472,6 +449,7 @@
 
     function sanitizeConfig(raw) {
         const cfg = Object.assign({}, DEFAULT_CONFIG, raw && typeof raw === 'object' ? raw : {});
+        if (!VALID_UI_LANGS.has(cfg.uiLang)) cfg.uiLang = DEFAULT_CONFIG.uiLang;
         if (!VALID_ACTIONS.has(cfg.defaultAction)) cfg.defaultAction = DEFAULT_CONFIG.defaultAction;
         if (!VALID_DEPTHS.has(cfg.captureDepth)) cfg.captureDepth = DEFAULT_CONFIG.captureDepth;
         if (!VALID_PAPERS.has(cfg.pdfPaperSize)) cfg.pdfPaperSize = DEFAULT_CONFIG.pdfPaperSize;
@@ -498,6 +476,1183 @@
         CONFIG = sanitizeConfig(Object.assign({}, CONFIG, patch || {}));
         gmSetRaw(KEYS.CONFIG, CONFIG);
         return CONFIG;
+    }
+
+    /* ----- Unified EN/ZH Bilingual Engine (OS/Browser System Default) ----- */
+
+    const I18N = Object.freeze({
+        en: Object.freeze({
+            // Language selector
+            lang_auto: 'Auto',
+            lang_en: 'English',
+            lang_zh: '简体中文',
+            lang_label: 'Interface Language',
+            lang_hint: 'Follow OS/browser default language or pin English / 简体中文. Active: {active}',
+
+            // Canonical values & display localizers
+            val_na: 'N/A',
+            val_not_disclosed: 'Not disclosed',
+            val_not_explicitly_specified: 'Not explicitly specified',
+            val_not_specified: 'Not specified',
+            val_not_shown: 'Not shown',
+            val_unknown: 'Unknown',
+            val_standard: 'Standard',
+            val_easy_apply: 'LinkedIn Easy Apply',
+            val_external_apply: 'External / Standard',
+            val_recorded: 'Recorded',
+            badge_open_to_work: 'Open to Work',
+            badge_hiring: 'Hiring',
+            workplace_remote: 'Remote',
+            workplace_hybrid: 'Hybrid',
+            workplace_onsite: 'On-site',
+            emptype_full_time: 'Full-time',
+            emptype_part_time: 'Part-time',
+            emptype_working_student: 'Working Student',
+            emptype_internship: 'Internship',
+            emptype_contract: 'Contract',
+            emptype_freelance: 'Freelance',
+            emptype_apprenticeship: 'Apprenticeship',
+            emptype_seasonal: 'Seasonal',
+            seniority_exec: 'Executive / C-Suite',
+            seniority_director: 'Director / VP',
+            seniority_manager: 'Manager / Lead / Principal',
+            seniority_senior: 'Senior / Associate',
+            seniority_ic: 'Professional / IC',
+            seniority_entry: 'Intern / Entry',
+            seniority_prof: 'Professional',
+            edu_phd: 'PhD / Doctorate',
+            edu_masters: "Master's / MBA",
+            edu_bachelors: "Bachelor's / University Degree",
+            stack_hybrid: 'Hybrid (Classic PVS + Modern SDUI)',
+            stack_sdui: 'Modern SDUI (Flagship-Web)',
+            stack_pvs: 'Classic PVS (Artdeco)',
+            stack_fallback: 'Adaptive Semantic Fallback',
+            source_live_dom: 'Live DOM',
+            source_contact_overlay: 'Contact Overlay',
+            source_json_ld: 'JSON-LD',
+            source_voyager_urn: 'Voyager URN Store',
+            source_voyager_job: 'Voyager Job Store',
+            depth_short_deep: 'DEEP',
+            depth_short_fast: 'FAST',
+
+            // Profile section titles
+            sec_about: 'About',
+            sec_experience: 'Experience',
+            sec_education: 'Education',
+            sec_skills: 'Skills',
+            sec_certifications: 'Licenses & Certifications',
+            sec_projects: 'Projects',
+            sec_recommendations: 'Recommendations',
+            sec_publications: 'Publications',
+            sec_patents: 'Patents',
+            sec_honors: 'Honors & Awards',
+            sec_languages: 'Languages',
+            sec_volunteering: 'Volunteering',
+            sec_courses: 'Courses',
+            sec_testScores: 'Test Scores',
+            sec_organizations: 'Organizations',
+            sec_featured: 'Featured',
+            sec_activity: 'Recent Activity',
+            sec_interests: 'Interests',
+
+            // AI Prompt Presets
+            preset_none_label: 'Pure Data (No Prompt)',
+            preset_none_short: 'Pure Data',
+            preset_interviewer_label: 'Interview Prep — Analyze Interviewer',
+            preset_interviewer_short: 'Interviewer Prep',
+            preset_candidate_label: 'Candidate / Peer Benchmark',
+            preset_candidate_short: 'Benchmark',
+            preset_outreach_label: 'Cold Outreach & Networking Strategy',
+            preset_outreach_short: 'Networking',
+            preset_job_fit_label: 'Job Fit & Resume Tailoring',
+            preset_job_fit_short: 'Job Fit & CV',
+            preset_executive_brief_label: 'Concise Executive Brief',
+            preset_executive_brief_short: 'Exec Brief',
+            preset_interview_pack_label: 'Combined Interview Pack (Job + People)',
+            preset_interview_pack_short: 'Interview Pack',
+            prompt_default_interviewer: 'this interviewer',
+            prompt_default_profile: 'this profile',
+            prompt_default_contact: 'this contact',
+            prompt_default_position: 'this position',
+            prompt_interviewer: [
+                '> **AI Analysis Instructions — Interviewer Intelligence Brief**',
+                '> You are an executive interview strategist. Analyze the LinkedIn profile of **{name}** below and produce:',
+                '> 1. **Career Arc & Domain DNA**: Core expertise, promotion trajectory, functional priorities, and technical depth.',
+                '> 2. **Likely Evaluation Lens**: What this person cares most about when interviewing candidates (signals from their roles, projects, skills, and posts/recommendations).',
+                '> 3. **Predicted Questions**: 5 sharp role-specific or technical questions they are likely to ask, plus 3 behavioral themes.',
+                '> 4. **Smart Questions to Ask Them**: 4 high-signal, non-generic questions tailored specifically to their background and current team.',
+                '> 5. **Rapport & Common Ground**: Specific hooks to build authentic credibility in the first 3 minutes.',
+                '',
+            ].join('\n'),
+            prompt_candidate: [
+                '> **AI Analysis Instructions — Talent & Career Benchmark**',
+                '> Evaluate **{name}** objectively using only the evidence provided below:',
+                '> 1. **Executive Summary & Seniority Calibration**: True scope, progression velocity, and core spikes.',
+                '> 2. **Verified Strengths vs. Unverified Claims**: Cross-check listed skills against actual role/project deliverables.',
+                '> 3. **Career Pattern Analysis**: Tenure stability, promotion velocity, industry pivots, and notable credentials.',
+                '> 4. **Blind Spots & Follow-up Probes**: Key areas to clarify in a screening or technical interview.',
+                '',
+            ].join('\n'),
+            prompt_outreach: [
+                '> **AI Analysis Instructions — High-Conversion Networking & Outreach**',
+                '> Analyze **{name}** below and craft:',
+                '> 1. **Personalization Anchors**: 3 specific, non-sycophantic details from their career, education, projects, or posts.',
+                '> 2. **LinkedIn Connection Note** (<= 280 characters, natural, zero buzzwords).',
+                '> 3. **Follow-up Coffee Chat / Referral Message** (<= 110 words, crisp value proposition & low-friction ask).',
+                '',
+            ].join('\n'),
+            prompt_job_fit: [
+                '> **AI Analysis Instructions — Role Deconstruction & CV Alignment**',
+                '> Analyze the job posting for **{title}** below and produce:',
+                '> 1. **Hard Requirements vs. Nice-to-Haves**: Separate true deal-breakers from wishlist items.',
+                '> 2. **Core Business Problem**: What pain point this hire is expected to solve in the first 90 days.',
+                '> 3. **ATS Keyword & Competency Map**: Top 15 high-priority keywords/tools grouped by category.',
+                '> 4. **Tailoring & Interview Prep Strategy**: Key projects/metrics to spotlight on a CV and likely interview case themes.',
+                '',
+            ].join('\n'),
+            prompt_executive_brief: [
+                '> **AI Analysis Instructions — Concise Executive Briefing**',
+                '> Synthesize the structured LinkedIn dossier below into a crisp 1-page executive brief: TL;DR, Top 5 High-Signal Facts, Key Strengths/Requirements, Notable Gaps or Risks, and Recommended Next Actions.',
+                '',
+            ].join('\n'),
+            prompt_interview_pack: [
+                '> **AI Analysis Instructions — Unified Interview War-Room Pack**',
+                '> Below is a bundled dossier combining the **Target Job Description** and **Key People / Interviewers** involved in the role.',
+                "> Cross-reference the job requirements against each person's background and generate:",
+                "> 1. **Role Reality Check**: Compare the official JD against the team's actual career DNA and skill set.",
+                '> 2. **Per-Interviewer Playbook**: What each person will probe, how to frame answers for their perspective, and tailored questions to ask each one.',
+                '> 3. **Unified Positioning Narrative**: How to tailor my story, CV emphasis, and technical examples across the full interview loop.',
+                '',
+            ].join('\n'),
+
+            // Progress status
+            progress_initializing: 'Initializing capture...',
+            progress_scanning_ssr: 'Scanning embedded SSR stores...',
+            progress_hydrating_lazy: 'Hydrating lazy sections ({count})...',
+            progress_expanding_profile: 'Expanding collapsed profile descriptions...',
+            progress_expanded_descriptions: 'Expanded {count} hidden descriptions...',
+            progress_parsing_profile: 'Parsing profile structure...',
+            progress_reading_contact: 'Reading Contact Info overlay...',
+            progress_enriching_voyager: 'Enriching full structured profile via Voyager...',
+            progress_hydrating_section: 'Hydrating full {section} details...',
+            progress_fusing_data: 'Fusing multi-source data & computing analytics...',
+            progress_scanning_job: 'Scanning job details pane...',
+            progress_expanding_job: 'Expanding full job description...',
+            progress_extracting_job: 'Extracting job metadata, hiring team & requirements...',
+            progress_generating: 'Generating {format}...',
+
+            // Errors & Toasts
+            err_clipboard_failed: 'Clipboard write failed — check browser clipboard permissions.',
+            err_clipboard_simple: 'Clipboard write failed.',
+            err_unsupported_format: 'Unsupported export format: {format}',
+            err_unknown_context: 'Could not recognize page context.',
+            err_jd_not_loaded: 'Job description is not loaded yet. Select a job posting and wait for the right panel to finish loading.',
+            err_invalid_backup: 'Invalid backup format.',
+            toast_open_target_page: 'Open a LinkedIn Profile (/in/...) or Job page (/jobs/...) to export, or open the Vault (Alt+L).',
+            toast_export_in_progress: 'An export is already in progress. Please wait a moment...',
+            toast_token_suffix: ' · ~{tokens} tokens',
+            toast_complete_suffix: ' · {percent}% complete',
+            toast_copied_md: 'Copied AI-Ready Markdown ({chars} chars{tokenNote}{compNote})',
+            toast_pdf_ready: 'Clean Vector PDF ready: {filename}{compNote}',
+            toast_downloaded: 'Downloaded {filename} ({chars} chars{tokenNote}{compNote})',
+            toast_export_failed: 'Export failed: {error}',
+            toast_select_vault_first: 'Select at least one Profile or Job in the Vault first.',
+            toast_dossier_pdf_ready: 'Combined Dossier PDF ready ({count} records)',
+            toast_dossier_md_ready: 'Downloaded {filename} (~{tokens} tokens)',
+            toast_dossier_json_ready: 'Downloaded {filename} ({count} records)',
+            toast_dossier_copied: 'Copied Combined AI Dossier ({count} records · ~{tokens} tokens)',
+            toast_dossier_failed: 'Dossier export failed: {error}',
+            toast_vault_empty: 'Vault is empty.',
+            toast_vault_csv_exported: 'Exported {count} Vault records to CSV.',
+            toast_vault_backup_saved: 'Backed up {count} records to JSON.',
+            toast_vault_imported: 'Imported {count} Vault record(s).',
+            toast_vault_import_failed: 'Import failed: {error}',
+            toast_vault_item_copied: 'Copied {title} (~{tokens} tokens)',
+            toast_vault_item_downloaded: 'Downloaded {filename}',
+            toast_settings_reset: 'Settings restored to defaults.',
+            toast_ssr_rescanned: 'Re-scanned embedded SSR stores.',
+            toast_diag_copied: 'Diagnostic snapshot copied to clipboard.',
+
+            // Floating Dock & Popover
+            dock_drag_tip: 'Drag to reposition',
+            dock_exporting: 'Exporting...',
+            dock_profile_pdf: 'Profile PDF',
+            dock_job_pdf: 'Job PDF',
+            dock_profile_md: 'Profile MD',
+            dock_job_md: 'Job MD',
+            dock_profile_json: 'Profile JSON',
+            dock_job_json: 'Job JSON',
+            dock_profile_copy: 'Copy Profile AI',
+            dock_job_copy: 'Copy Job AI',
+            dock_export_fallback: 'Export',
+            dock_primary_tip: 'Primary export ({format}) · Capture Depth: {depth}',
+            dock_chip_pdf: 'PDF',
+            dock_chip_pdf_tip: 'Export Clean Vector PDF (Alt+Shift+P)',
+            dock_chip_md: 'MD',
+            dock_chip_md_tip: 'Download AI-Ready Markdown (Alt+Shift+M)',
+            dock_chip_json: 'JSON',
+            dock_chip_json_tip: 'Download Structured JSON v2 (Alt+Shift+J)',
+            dock_chip_copy: 'Copy AI',
+            dock_chip_copy_tip: 'Copy AI-Ready Markdown to Clipboard (Alt+Shift+C)',
+            dock_chip_copy_rc_suffix: ' · Right-click for AI Prompt Presets',
+            dock_hub: 'Hub',
+            dock_vault: 'LUE Vault',
+            dock_hub_tip: 'Open Export Hub & AI Dossier Vault (Alt+L)',
+            popover_copy_prompt_title: 'Copy for AI with Prompt Preset',
+
+            // 4-Tab Hub Shell
+            hub_aria_label: 'LinkedIn Ultimate Exporter Hub',
+            hub_title: 'LinkedIn Ultimate Exporter',
+            hub_subtitle: 'v{version} · AI-Ready Profile & Job Intelligence Suite · 100% Local',
+            hub_close_tip: 'Close (Esc)',
+            tab_studio: 'Export Studio',
+            tab_vault: 'Capture Vault ({count})',
+            tab_settings: 'Settings',
+            tab_diagnostics: 'Diagnostics',
+
+            // Hub Tab 1: Studio
+            studio_page_heading: 'Active Page Detection',
+            studio_page_profile: 'Person Profile: /in/{vanity}',
+            studio_page_job: 'Job Posting: #{jobId}',
+            studio_page_job_active_pane: 'Active Pane',
+            studio_page_other: 'Non-Target LinkedIn Page',
+            studio_page_other_hint: 'Navigate to any LinkedIn Profile (/in/...) or Job (/jobs/...) to run live capture, or use Capture Vault.',
+            studio_page_active_hint: 'Frontend Stack: {stack} · Capture Depth: {depth}',
+            studio_pill_profile: 'PROFILE READY',
+            studio_pill_job: 'JOB READY',
+            studio_pill_standby: 'STANDBY',
+            studio_cfg_heading: 'Capture & AI Prompt Configuration',
+            studio_depth_label: 'Capture Depth',
+            studio_depth_hint: 'Deep mode scrolls lazy cards, expands hidden text, reads Contact Info, and enriches truncated skills/roles.',
+            studio_depth_deep: 'Deep Full Hydration (Recommended)',
+            studio_depth_fast: 'Fast Current View (Zero Extra Requests)',
+            studio_prompt_label: 'AI Analysis Prompt Header (Markdown & Copy)',
+            studio_prompt_hint: 'Prepend a tailored analysis prompt so ChatGPT / Claude / Gemini immediately runs deep synthesis.',
+            studio_engines_heading: 'One-Click Export Engines',
+            studio_fmt_pdf_title: 'Clean Vector PDF',
+            studio_fmt_pdf_desc: 'Single-column executive layout, selectable text, KPI analytics strip, zero orphan headings. (Alt+Shift+P)',
+            studio_fmt_md_title: 'AI Markdown (.md)',
+            studio_fmt_md_desc: 'YAML frontmatter, tenure & promotion metrics, skill evidence matrix, verbatim prose. (Alt+Shift+M)',
+            studio_fmt_json_title: 'Typed JSON (.json)',
+            studio_fmt_json_desc: 'Deterministic Schema v2 with ISO dates, analytics, completeness audit, RAG-ready. (Alt+Shift+J)',
+            studio_fmt_copy_title: '1-Click Copy for AI',
+            studio_fmt_copy_desc: 'Copies full AI Markdown (+ selected prompt preset) directly to clipboard with token count. (Alt+Shift+C)',
+            studio_last_heading: 'Last Capture Summary',
+            studio_last_summary: '{label} · Format: {format} · {chars} chars (~{tokens} tokens) · Completed in {ms}ms',
+
+            // Hub Tab 2: Capture Vault
+            vault_dossier_summary: 'Selected {total} record(s) ({jobs} Job · {profiles} Profile) — Bundle into 1 Unified AI Dossier:',
+            vault_dossier_copy: 'Copy Dossier',
+            vault_dossier_md: 'Dossier MD',
+            vault_dossier_pdf: 'Dossier PDF',
+            vault_dossier_json: 'Dossier JSON',
+            vault_clear: 'Clear',
+            vault_search_placeholder: 'Search profiles, jobs, companies, skills...',
+            vault_filter_all: 'All ({count})',
+            vault_filter_profiles: 'Profiles ({count})',
+            vault_filter_jobs: 'Jobs ({count})',
+            vault_btn_csv: 'CSV',
+            vault_btn_csv_tip: 'Export Vault summary table as CSV for Excel/Sheets',
+            vault_btn_backup: 'Backup',
+            vault_btn_backup_tip: 'Export full Vault JSON backup',
+            vault_btn_import: 'Import',
+            vault_btn_import_tip: 'Import Vault JSON backup',
+            vault_empty_title: 'Your Local Capture Vault is empty',
+            vault_no_match_title: 'No matching records found',
+            vault_empty_hint: 'Every Profile or Job you export is automatically archived here so you can re-export anytime or combine 1 Job + multiple Interviewers into a single AI Dossier.',
+            vault_pill_job: 'JOB',
+            vault_pill_profile: 'PROFILE',
+            vault_default_job: 'Job',
+            vault_default_profile: 'Profile',
+            vault_profile_stats: '{years} yrs · {skills} skills',
+            vault_act_copy_ai_label: 'AI',
+            vault_act_copy_ai_tip: 'Copy AI Markdown',
+            vault_act_md_tip: 'Download Markdown',
+            vault_act_pdf_tip: 'Export Clean Vector PDF',
+            vault_act_json_tip: 'Download JSON',
+            vault_act_remove_tip: 'Remove from Vault',
+
+            // Hub Tab 3: Settings
+            settings_sec_interface: 'Language & Interface',
+            settings_sec_capture: 'Deep Capture Engine',
+            settings_sec_ai: 'AI Intelligence & Output Formatting',
+            settings_sec_vault: 'Vault, Hotkeys & Maintenance',
+            settings_default_action_label: 'Primary Dock Button Action',
+            settings_default_action_hint: 'Action triggered when clicking the main blue pill.',
+            settings_action_pdf: 'Clean Vector PDF',
+            settings_action_md: 'AI-Ready Markdown (.md)',
+            settings_action_json: 'Structured JSON (.json)',
+            settings_action_copy: '1-Click Copy for AI',
+            settings_hydrate_label: 'Progressive Lazy-Load Hydration',
+            settings_hydrate_hint: 'Smoothly scrolls profile pages to hydrate lazy cards and restores your exact scroll position.',
+            settings_contact_label: 'Harvest Contact Info Overlay',
+            settings_contact_hint: 'Stealthily reads email, websites, phone, X/Twitter, and connected date from the Contact Info modal.',
+            settings_enrich_label: 'Enrich Truncated Sections (Voyager + Details)',
+            settings_enrich_hint: 'Paced, rate-limit-guarded enrichment when LinkedIn hides skills, roles, or certifications behind "Show all".',
+            settings_activity_label: 'Include Recent Activity Posts',
+            settings_activity_hint: 'Captures visible recent posts/activity excerpts on profiles.',
+            settings_interests_label: 'Include Interests Section',
+            settings_interests_hint: 'Captures followed Top Voices, companies, and groups.',
+            settings_company_about_label: 'Include "About the Company" on Jobs',
+            settings_company_about_hint: 'Appends company overview, industry, and headcount to Job exports.',
+            settings_analytics_label: 'Include Career & Job Intelligence Analytics',
+            settings_analytics_hint: 'Computes deduplicated net experience, promotions, career gaps, verified skill matrix, and role tool signals.',
+            settings_audit_label: 'Include Data Completeness Audit',
+            settings_audit_hint: 'Reports exact per-section capture counts so AI never hallucinates about missing profile sections.',
+            settings_yaml_label: 'Include YAML Frontmatter in Markdown',
+            settings_yaml_hint: 'Obsidian / Notion / LLM-friendly YAML metadata block at the top of .md exports.',
+            settings_paper_label: 'PDF Paper Size',
+            settings_paper_hint: 'Page geometry for clean vector PDF output.',
+            settings_paper_a4: 'A4 (210 x 297 mm — Global / EU)',
+            settings_paper_letter: 'US Letter (8.5 x 11 in)',
+            settings_density_label: 'PDF Typography Density',
+            settings_density_hint: 'Adjust font scale and spacing for executive readability.',
+            settings_density_exec: 'Executive Balanced (Recommended)',
+            settings_density_compact: 'Compact High-Density',
+            settings_density_spacious: 'Spacious Editorial',
+            settings_filename_label: 'Filename Naming Convention',
+            settings_filename_hint: 'Controls generated PDF / MD / JSON filenames.',
+            settings_filename_typed: 'Profile - Name - Role (YYYY-MM-DD)',
+            settings_filename_classic: 'Company - Title (YYYY-MM-DD)',
+            settings_filename_date: 'YYYY-MM-DD - Type - Name',
+            settings_theme_label: 'UI Theme',
+            settings_theme_hint: 'Automatically syncs with LinkedIn Light / Dark mode.',
+            settings_theme_auto: 'Auto (Match LinkedIn)',
+            settings_theme_light: 'Light',
+            settings_theme_dark: 'Dark',
+            settings_dock_label: 'Floating Dock Visibility',
+            settings_dock_hint: 'Control when the bottom-right dock appears.',
+            settings_dock_smart: 'Smart (Full on Profile/Job, Compact Vault elsewhere)',
+            settings_dock_focused: 'Focused (Profile & Job pages only)',
+            settings_dock_always: 'Always Visible',
+            settings_dock_hidden: 'Hidden (Alt+L or Tampermonkey Menu only)',
+            settings_autosave_label: 'Auto-Save Exports to Local Vault',
+            settings_autosave_hint: 'Keeps a searchable local copy of every export for instant re-export and multi-dossier bundling.',
+            settings_hotkeys_label: 'Enable Keyboard Shortcuts',
+            settings_hotkeys_hint: 'Alt+Shift+P (PDF) · Alt+Shift+M (MD) · Alt+Shift+J (JSON) · Alt+Shift+C (Copy AI) · Alt+L (Hub).',
+            settings_tokens_label: 'Show Estimated LLM Token Count in Toasts',
+            settings_tokens_hint: 'Displays approximate token count on every export and copy.',
+            settings_reset_label: 'Reset All Preferences',
+            settings_reset_hint: 'Restores default settings (preserves your Capture Vault records).',
+            settings_reset_btn: 'Reset Defaults',
+
+            // Hub Tab 4: Diagnostics
+            diag_heading: 'Live Engine Diagnostics',
+            diag_rescan_btn: 'Re-scan SSR',
+            diag_copy_btn: 'Copy Diagnostics',
+
+            // Tampermonkey Menu Commands
+            menu_export_pdf: 'Export Current Page as Clean PDF (Alt+Shift+P)',
+            menu_export_md: 'Download AI-Ready Markdown (Alt+Shift+M)',
+            menu_export_json: 'Download Structured JSON (Alt+Shift+J)',
+            menu_copy_ai: 'Copy AI-Ready Markdown (Alt+Shift+C)',
+            menu_open_hub: 'Open Export Hub & AI Dossier Vault (Alt+L)',
+
+            // Markdown & Vector PDF Document Chrome
+            doc_verified_badge: '[Verified]',
+            doc_location: 'Location',
+            doc_industry: 'Industry',
+            doc_linkedin_url: 'LinkedIn URL',
+            doc_status_badge: 'Status Badge',
+            doc_network: 'Network',
+            doc_degree: 'Degree: {val}',
+            doc_followers: 'Followers: {val}',
+            doc_connections: 'Connections: {val}',
+            doc_mutual_connections: 'Mutual Connections',
+            doc_email: 'Email',
+            doc_phone: 'Phone',
+            doc_websites: 'Websites',
+            doc_twitter: 'X / Twitter',
+            doc_connected_since: 'Connected Since',
+            doc_career_snapshot: 'Executive Career Intelligence Snapshot',
+            doc_tbl_metric: 'Metric',
+            doc_tbl_value: 'Value',
+            doc_metric_net_exp: 'Net Total Experience',
+            doc_net_exp_val: '{human} ({years} yrs{overlapNote})',
+            doc_overlap_note: ', {overlap} concurrent overlap deduplicated',
+            doc_metric_current_role: 'Current Role & Tenure',
+            doc_metric_current_company_tenure: 'Current Company Tenure',
+            doc_metric_footprint: 'Career Footprint',
+            doc_footprint_val: '{roles} roles across {companies} organizations · Avg company tenure: {avg}',
+            doc_metric_longest_tenure: 'Longest Organization Tenure',
+            doc_metric_seniority: 'Seniority Trajectory',
+            doc_metric_highest_edu: 'Highest Education',
+            doc_metric_skills_evidence: 'Skills Evidence',
+            doc_skills_evidence_val: '{total} total skills ({verified} role-verified)',
+            doc_promotions_heading: 'Detected Internal Promotions & Multi-Role Tracks:',
+            doc_gaps_heading: 'Chronological Timeline Gaps (> 3 months, factual dates only):',
+            doc_gap_item: '{from} to {to} ({duration})',
+            doc_role_fallback: 'Role',
+            doc_dates: 'Dates',
+            doc_type: 'Type',
+            doc_track_multi: 'Track',
+            doc_track_multi_val: 'Multi-role progression',
+            doc_company_page: 'Company Page',
+            doc_role_skills: 'Role Skills',
+            doc_attachments: 'Attachments',
+            doc_degree_label: 'Degree',
+            doc_grade_gpa: 'Grade/GPA',
+            doc_activities: 'Activities & Societies',
+            doc_cert_col_name: 'Certification',
+            doc_cert_col_issuer: 'Issuer',
+            doc_cert_col_dates: 'Issued / Expires',
+            doc_cert_col_cred: 'Credential ID / Link',
+            doc_exp_prefix: 'Exp: {date}',
+            doc_verify: 'Verify',
+            doc_associated_with: 'Associated with',
+            doc_project_link: 'Project Link',
+            doc_skills_matrix_title: 'Skills & Evidence Matrix ({count})',
+            doc_skills_verified_heading: 'Role-Verified Skills (backed by experience descriptions or role tags):',
+            doc_skill_col_name: 'Skill',
+            doc_skill_col_mentions: 'Role Mentions',
+            doc_skill_col_endorsements: 'Endorsements',
+            doc_skills_additional_heading: 'Additional Listed Skills ({count}):',
+            doc_recommender_fallback: 'Recommender',
+            doc_profile_link: 'Profile',
+            doc_lang_col_lang: 'Language',
+            doc_lang_col_prof: 'Proficiency',
+            doc_link: 'Link',
+            doc_post: 'Post',
+            doc_recent_activity_signals: 'Recent Activity Signals ({count})',
+            doc_audit_title: 'Data Completeness & Provenance Audit',
+            doc_audit_line1: '- **Capture Depth**: {depth} | **Stack**: {stack} | **Sources**: {sources}',
+            doc_audit_line2: '- **Completeness Score**: {score}% ({complete}/{detected} detected sections captured in full)',
+            doc_audit_partial: '- **Partially Captured Sections**: {items}',
+
+            // Job Markdown chrome
+            doc_job_col_field: 'Field',
+            doc_job_col_details: 'Details',
+            doc_job_company: 'Company',
+            doc_job_loc_mode: 'Location & Work Mode',
+            doc_job_emp_level: 'Employment & Level',
+            doc_job_comp: 'Compensation',
+            doc_job_posted: 'Posted / Applicants',
+            doc_job_channel: 'Application Channel',
+            doc_job_apply_link: 'Apply Link',
+            doc_job_url: 'Job URL',
+            doc_job_signals_title: 'Automated Role Signals',
+            doc_job_stated_exp: 'Stated Experience',
+            doc_job_edu_signals: 'Education Signals',
+            doc_job_lang_signals: 'Language Signals',
+            doc_job_detected_tools: 'Detected Tools / Domains / Credentials',
+            doc_job_listed_skills: 'LinkedIn Listed Skills',
+            doc_job_hiring_team: 'Hiring Team ({count})',
+            doc_job_linkedin_profile: 'LinkedIn Profile',
+            doc_job_about_verbatim: 'About the Job (Verbatim)',
+            doc_job_desc_missing: '_Job description could not be extracted._',
+            doc_job_about_company: 'About {company}',
+            doc_followers_count: '{count} followers',
+
+            // Dossier Markdown chrome
+            doc_dossier_title: '# LinkedIn AI Intelligence Dossier ({date})',
+            doc_dossier_subtitle: 'Bundled **{jobs} Job Posting(s)** and **{profiles} Person Profile(s)** for unified AI analysis.',
+            doc_dossier_index: '## Dossier Index',
+            doc_dossier_col_type: 'Type',
+            doc_dossier_col_name: 'Name / Role',
+            doc_dossier_col_org: 'Organization / Location',
+            doc_dossier_col_captured: 'Captured',
+            doc_type_job: 'Job',
+            doc_type_profile: 'Profile',
+
+            // Vector PDF chrome
+            pdf_profile_kicker: 'LINKEDIN EXECUTIVE PROFILE DOSSIER',
+            pdf_verified_tag: 'VERIFIED',
+            pdf_degree_short: '{deg} degree',
+            pdf_followers_short: '{count} followers',
+            pdf_connections_short: '{count} connections',
+            pdf_connected_short: 'Connected: {date}',
+            pdf_exported_profile: 'Exported: {date}  |  Profile: ',
+            pdf_kpi_net_exp: 'Net Experience',
+            pdf_kpi_net_exp_val: '{years} yrs ({roles} roles)',
+            pdf_kpi_orgs: 'Organizations',
+            pdf_kpi_orgs_val: '{count} · Avg {avg}',
+            pdf_kpi_seniority: 'Seniority Track',
+            pdf_kpi_skills_audit: 'Skills & Audit',
+            pdf_kpi_skills_audit_val: '{count} skills ({score}%)',
+            pdf_internal_promotions: 'Internal Promotions: ',
+            pdf_grade_prefix: 'Grade: {grade}',
+            pdf_activities_prefix: 'Activities: {activities}',
+            pdf_skills_prefix: 'Skills: {skills}',
+            pdf_cert_col_date: 'Date',
+            pdf_cert_col_id: 'Credential ID',
+            pdf_exp_short: 'Exp {date}',
+            pdf_skills_sec_title: 'Skills ({total} total · {verified} role-verified)',
+            pdf_audit_footer: 'LinkedIn Ultimate Exporter v{version}  ·  Capture Depth: {depth}  ·  Completeness: {score}% ({complete}/{detected} sections)  ·  Sources: {sources}',
+            pdf_job_kicker_default: 'LINKEDIN JOB POSTING',
+            pdf_job_title_default: 'LinkedIn Job Position',
+            pdf_exported_job: 'Exported: {date}  |  Channel: {channel}  |  URL: ',
+            pdf_kpi_work_mode: 'Work Mode / Type',
+            pdf_kpi_comp: 'Compensation',
+            pdf_kpi_exp_signal: 'Experience Signal',
+            pdf_kpi_langs_tools: 'Languages / Tools',
+            pdf_kpi_langs_tools_val: '{count} tools · {langs}',
+            pdf_job_hiring_team: 'Hiring Team',
+            pdf_job_about: 'About the Job',
+            pdf_dossier_kicker: 'LINKEDIN ULTIMATE EXPORTER · MULTI-ENTITY AI DOSSIER',
+            pdf_dossier_title: 'Executive Intelligence Pack ({count} Records)',
+            pdf_dossier_meta: '{jobs} Job Posting(s)  ·  {profiles} Person Profile(s)  ·  Generated {date}',
+            pdf_dossier_col_entity: 'Entity',
+        }),
+        zh: Object.freeze({
+            // Language selector
+            lang_auto: '跟随系统',
+            lang_en: 'English',
+            lang_zh: '简体中文',
+            lang_label: '界面语言',
+            lang_hint: '默认跟随操作系统/浏览器语言，也可手动固定为 English 或 简体中文。当前生效：{active}',
+
+            // Canonical values & display localizers
+            val_na: '暂无',
+            val_not_disclosed: '未披露',
+            val_not_explicitly_specified: '未明确要求',
+            val_not_specified: '未注明',
+            val_not_shown: '未显示',
+            val_unknown: '未知',
+            val_standard: '标准',
+            val_easy_apply: '领英轻松申请 (Easy Apply)',
+            val_external_apply: '官网 / 常规申请',
+            val_recorded: '已记录',
+            badge_open_to_work: '求职中',
+            badge_hiring: '招聘中',
+            workplace_remote: '远程',
+            workplace_hybrid: '混合办公',
+            workplace_onsite: '现场办公',
+            emptype_full_time: '全职',
+            emptype_part_time: '兼职',
+            emptype_working_student: '学生兼职',
+            emptype_internship: '实习',
+            emptype_contract: '合同制',
+            emptype_freelance: '自由职业',
+            emptype_apprenticeship: '学徒制',
+            emptype_seasonal: '季节性',
+            seniority_exec: '高管 / C-Level',
+            seniority_director: '总监 / 副总裁',
+            seniority_manager: '经理 / 负责人 / 首席',
+            seniority_senior: '资深 / 高级专员',
+            seniority_ic: '专业人员 / IC',
+            seniority_entry: '实习 / 初级',
+            seniority_prof: '职场人士',
+            edu_phd: '博士学位',
+            edu_masters: '硕士 / MBA',
+            edu_bachelors: '本科 / 大学学位',
+            stack_hybrid: '混合架构（经典 PVS + 新版 SDUI）',
+            stack_sdui: '新版 SDUI (Flagship-Web)',
+            stack_pvs: '经典 PVS (Artdeco)',
+            stack_fallback: '自适应语义兜底',
+            source_live_dom: '实时 DOM',
+            source_contact_overlay: '联系方式浮层',
+            source_json_ld: 'JSON-LD',
+            source_voyager_urn: 'Voyager 实体缓存',
+            source_voyager_job: 'Voyager 职位缓存',
+            depth_short_deep: '深度模式',
+            depth_short_fast: '极速模式',
+
+            // Profile section titles
+            sec_about: '个人简介',
+            sec_experience: '工作经历',
+            sec_education: '教育背景',
+            sec_skills: '技能专长',
+            sec_certifications: '资格认证',
+            sec_projects: '项目经历',
+            sec_recommendations: '推荐信',
+            sec_publications: '出版物',
+            sec_patents: '专利',
+            sec_honors: '荣誉与奖项',
+            sec_languages: '语言能力',
+            sec_volunteering: '志愿经历',
+            sec_courses: '课程',
+            sec_testScores: '考试成绩',
+            sec_organizations: '社团与组织',
+            sec_featured: '精选内容',
+            sec_activity: '近期动态',
+            sec_interests: '兴趣与关注',
+
+            // AI Prompt Presets
+            preset_none_label: '纯数据（无提示词）',
+            preset_none_short: '纯数据',
+            preset_interviewer_label: '面试准备 — 深度分析面试官',
+            preset_interviewer_short: '面试官分析',
+            preset_candidate_label: '候选人 / 同行对标评估',
+            preset_candidate_short: '对标评估',
+            preset_outreach_label: '精准破冰与人脉拓展策略',
+            preset_outreach_short: '人脉破冰',
+            preset_job_fit_label: '岗位匹配度与简历定制',
+            preset_job_fit_short: '岗位匹配',
+            preset_executive_brief_label: '精炼高管简报',
+            preset_executive_brief_short: '高管简报',
+            preset_interview_pack_label: '综合面试作战包（职位 + 面试官）',
+            preset_interview_pack_short: '面试作战包',
+            prompt_default_interviewer: '该面试官',
+            prompt_default_profile: '该候选人',
+            prompt_default_contact: '该联系人',
+            prompt_default_position: '该职位',
+            prompt_interviewer: [
+                '> **AI 分析指令 — 面试官深度情报简报**',
+                '> 你是一名资深高管面试策略师。请基于下方 **{name}** 的领英档案，输出以下分析：',
+                '> 1. **职业轨迹与领域基因**：核心专长、晋升路径、职能关注重点与技术/业务深度。',
+                '> 2. **潜在考察视角**：从其经历、项目、技能与动态/推荐信中推断，TA 在面试候选人时最看重哪些特质。',
+                '> 3. **高频预测考题**：5 个尖锐的岗位/专业问题，以及 3 个可能追问的行为面试主题。',
+                '> 4. **高价值反问清单**：4 个紧扣其背景与当前团队的深度反问（拒绝泛泛而谈）。',
+                '> 5. **破冰与共鸣切入点**：可在开场 3 分钟内快速建立专业信任的具体契合点。',
+                '',
+            ].join('\n'),
+            prompt_candidate: [
+                '> **AI 分析指令 — 人才与职业对标评估**',
+                '> 请仅依据下方证据，对 **{name}** 进行客观评估：',
+                '> 1. **核心摘要与职级校准**：真实管理/业务范围、成长速度与核心优势长板。',
+                '> 2. **已验证实力 vs. 未佐证声明**：交叉核验其技能列表与实际岗位/项目产出。',
+                '> 3. **职业模式分析**：在职稳定性、内部晋升速率、行业切换轨迹与高含金量资质。',
+                '> 4. **信息盲区与追问建议**：初筛或专业面试中需要重点核实的关键问题。',
+                '',
+            ].join('\n'),
+            prompt_outreach: [
+                '> **AI 分析指令 — 高回复率破冰与人脉拓展**',
+                '> 请分析下方 **{name}** 的资料，并起草：',
+                '> 1. **个性化共鸣锚点**：从其经历、教育、项目或近期动态中提炼 3 个真诚且不流于客套的细节。',
+                '> 2. **领英好友申请附言**（280 字符以内，自然克制，零空洞套话）。',
+                '> 3. **跟进约聊 / 内推私信**（简洁有力，突出明确价值与低门槛请求）。',
+                '',
+            ].join('\n'),
+            prompt_job_fit: [
+                '> **AI 分析指令 — 岗位拆解与简历精准对齐**',
+                '> 请深度拆解下方 **{title}** 的职位描述，并输出：',
+                '> 1. **硬性门槛 vs. 加分项**：区分真正的录用红线与锦上添花要求。',
+                '> 2. **核心业务痛点**：该岗位入职前 90 天最需要解决的真实业务问题。',
+                '> 3. **ATS 关键词与能力图谱**：按类别整理 Top 15 高优先级关键词与工具栈。',
+                '> 4. **简历定制与面试策略**：简历中应重点放大的项目/指标，以及高频面试案例方向。',
+                '',
+            ].join('\n'),
+            prompt_executive_brief: [
+                '> **AI 分析指令 — 精炼一页纸高管简报**',
+                '> 请将下方结构化领英情报浓缩为一份高密度一页纸简报：核心结论 (TL;DR)、Top 5 高价值事实、关键优势/核心要求、明显缺口或风险点，以及建议的下一步行动。',
+                '',
+            ].join('\n'),
+            prompt_interview_pack: [
+                '> **AI 分析指令 — 统一面试作战室合集**',
+                '> 下方为合并打包的**目标职位描述 (JD)** 与相关**核心成员 / 面试官档案**。',
+                '> 请将岗位要求与每位面试官的真实背景交叉对照，生成：',
+                '> 1. **岗位真实画像校准**：对比官方 JD 与团队实际职业基因和技能结构的差异。',
+                '> 2. **分面试官作战手册**：逐一拆解每位面试官的考察重心、答题框架调整建议与定制反问。',
+                '> 3. **全流程统一叙事定位**：规划贯穿整轮面试的个人故事线、简历重点与案例排布。',
+                '',
+            ].join('\n'),
+
+            // Progress status
+            progress_initializing: '正在初始化采集...',
+            progress_scanning_ssr: '正在扫描页面内嵌 SSR 数据...',
+            progress_hydrating_lazy: '正在滚动水合懒加载模块 ({count})...',
+            progress_expanding_profile: '正在展开折叠的档案描述...',
+            progress_expanded_descriptions: '已展开 {count} 处折叠描述...',
+            progress_parsing_profile: '正在解析个人档案结构...',
+            progress_reading_contact: '正在静默读取联系方式...',
+            progress_enriching_voyager: '正在通过 Voyager 补全完整结构化档案...',
+            progress_hydrating_section: '正在补全完整「{section}」详情...',
+            progress_fusing_data: '正在融合多源数据并计算职业情报分析...',
+            progress_scanning_job: '正在扫描职位详情面板...',
+            progress_expanding_job: '正在展开完整职位描述...',
+            progress_extracting_job: '正在提取职位元数据、招聘团队与岗位要求...',
+            progress_generating: '正在生成 {format}...',
+
+            // Errors & Toasts
+            err_clipboard_failed: '写入剪贴板失败，请检查浏览器剪贴板权限。',
+            err_clipboard_simple: '写入剪贴板失败。',
+            err_unsupported_format: '不支持的导出格式：{format}',
+            err_unknown_context: '未能识别当前页面类型。',
+            err_jd_not_loaded: '职位描述尚未加载完成，请先选中职位并等待右侧详情面板加载完毕。',
+            err_invalid_backup: '无效的备份文件格式。',
+            toast_open_target_page: '请打开任意领英个人档案 (/in/...) 或职位详情页 (/jobs/...) 进行导出，或按 Alt+L 打开档案库。',
+            toast_export_in_progress: '当前已有导出任务正在执行，请稍候...',
+            toast_token_suffix: ' · 约 {tokens} tokens',
+            toast_complete_suffix: ' · 完整度 {percent}%',
+            toast_copied_md: '已复制 AI 就绪 Markdown（{chars} 字符{tokenNote}{compNote}）',
+            toast_pdf_ready: '极简矢量 PDF 已就绪：{filename}{compNote}',
+            toast_downloaded: '已下载 {filename}（{chars} 字符{tokenNote}{compNote}）',
+            toast_export_failed: '导出失败：{error}',
+            toast_select_vault_first: '请先在本地档案库中勾选至少一条个人档案或职位记录。',
+            toast_dossier_pdf_ready: '综合情报合集 PDF 已就绪（共 {count} 条记录）',
+            toast_dossier_md_ready: '已下载 {filename}（约 {tokens} tokens）',
+            toast_dossier_json_ready: '已下载 {filename}（共 {count} 条记录）',
+            toast_dossier_copied: '已复制综合 AI 情报合集（共 {count} 条 · 约 {tokens} tokens）',
+            toast_dossier_failed: '合集导出失败：{error}',
+            toast_vault_empty: '本地档案库为空。',
+            toast_vault_csv_exported: '已将 {count} 条档案库记录导出为 CSV。',
+            toast_vault_backup_saved: '已将 {count} 条记录备份为 JSON。',
+            toast_vault_imported: '已成功导入 {count} 条档案库记录。',
+            toast_vault_import_failed: '导入失败：{error}',
+            toast_vault_item_copied: '已复制 {title}（约 {tokens} tokens）',
+            toast_vault_item_downloaded: '已下载 {filename}',
+            toast_settings_reset: '已恢复全部默认设置。',
+            toast_ssr_rescanned: '已重新扫描页面内嵌 SSR 数据。',
+            toast_diag_copied: '诊断快照已复制到剪贴板。',
+
+            // Floating Dock & Popover
+            dock_drag_tip: '拖动调整悬浮条位置',
+            dock_exporting: '导出中...',
+            dock_profile_pdf: '档案 PDF',
+            dock_job_pdf: '职位 PDF',
+            dock_profile_md: '档案 MD',
+            dock_job_md: '职位 MD',
+            dock_profile_json: '档案 JSON',
+            dock_job_json: '职位 JSON',
+            dock_profile_copy: '复制档案 AI',
+            dock_job_copy: '复制职位 AI',
+            dock_export_fallback: '导出',
+            dock_primary_tip: '主导出动作 ({format}) · 采集深度：{depth}',
+            dock_chip_pdf: 'PDF',
+            dock_chip_pdf_tip: '导出极简矢量 PDF (Alt+Shift+P)',
+            dock_chip_md: 'MD',
+            dock_chip_md_tip: '下载 AI 就绪 Markdown (Alt+Shift+M)',
+            dock_chip_json: 'JSON',
+            dock_chip_json_tip: '下载结构化 JSON v2 (Alt+Shift+J)',
+            dock_chip_copy: '复制 AI',
+            dock_chip_copy_tip: '一键复制 AI 就绪 Markdown 到剪贴板 (Alt+Shift+C)',
+            dock_chip_copy_rc_suffix: ' · 右键选择 AI 提示词预设',
+            dock_hub: '控制中心',
+            dock_vault: 'LUE 档案库',
+            dock_hub_tip: '打开导出控制中心与 AI 情报档案库 (Alt+L)',
+            popover_copy_prompt_title: '选择 AI 提示词预设并复制',
+
+            // 4-Tab Hub Shell
+            hub_aria_label: '领英终极导出器控制中心',
+            hub_title: '领英终极导出器',
+            hub_subtitle: 'v{version} · AI 级领英档案与职位情报套件 · 100% 本地运行',
+            hub_close_tip: '关闭 (Esc)',
+            tab_studio: '导出工作台',
+            tab_vault: '本地档案库 ({count})',
+            tab_settings: '偏好设置',
+            tab_diagnostics: '运行诊断',
+
+            // Hub Tab 1: Studio
+            studio_page_heading: '当前页面识别',
+            studio_page_profile: '个人档案：/in/{vanity}',
+            studio_page_job: '职位详情：#{jobId}',
+            studio_page_job_active_pane: '当前面板',
+            studio_page_other: '非目标领英页面',
+            studio_page_other_hint: '请前往任意领英个人档案 (/in/...) 或职位详情页 (/jobs/...) 启动实时采集，或直接使用本地档案库。',
+            studio_page_active_hint: '前端架构：{stack} · 采集深度：{depth}',
+            studio_pill_profile: '档案就绪',
+            studio_pill_job: '职位就绪',
+            studio_pill_standby: '待命中',
+            studio_cfg_heading: '采集深度与 AI 提示词配置',
+            studio_depth_label: '采集深度',
+            studio_depth_hint: '深度模式会自动滚动懒加载卡片、展开折叠描述、静默读取联系方式并补全被截断的技能与经历。',
+            studio_depth_deep: '深度完整采集（推荐）',
+            studio_depth_fast: '极速当前视图（零额外请求）',
+            studio_prompt_label: 'AI 分析提示词头部（Markdown 与一键复制）',
+            studio_prompt_hint: '自动在导出文本顶部附带定制分析提示词，粘贴到 ChatGPT / Claude / Gemini 即可立刻深度分析。',
+            studio_engines_heading: '一键导出引擎',
+            studio_fmt_pdf_title: '极简矢量 PDF',
+            studio_fmt_pdf_desc: '单栏高管级排版、可选中文本、KPI 情报条、防孤行标题保护。(Alt+Shift+P)',
+            studio_fmt_md_title: 'AI Markdown (.md)',
+            studio_fmt_md_desc: 'YAML 前置元数据、工龄与晋升分析、技能佐证矩阵、完整原文描述。(Alt+Shift+M)',
+            studio_fmt_json_title: '强类型 JSON (.json)',
+            studio_fmt_json_desc: '确定性 Schema v2，含 ISO 日期、分析指标与完整度审计，开箱即用于 RAG。(Alt+Shift+J)',
+            studio_fmt_copy_title: '一键复制给 AI',
+            studio_fmt_copy_desc: '将完整 AI Markdown（含所选提示词预设）直接复制到剪贴板并估算 Token。(Alt+Shift+C)',
+            studio_last_heading: '最近一次采集摘要',
+            studio_last_summary: '{label} · 格式：{format} · {chars} 字符（约 {tokens} tokens）· 耗时 {ms}ms',
+
+            // Hub Tab 2: Capture Vault
+            vault_dossier_summary: '已选中 {total} 条记录（{jobs} 个职位 · {profiles} 份档案）— 合并打包为 1 份统一 AI 情报合集：',
+            vault_dossier_copy: '复制合集',
+            vault_dossier_md: '合集 MD',
+            vault_dossier_pdf: '合集 PDF',
+            vault_dossier_json: '合集 JSON',
+            vault_clear: '清空勾选',
+            vault_search_placeholder: '搜索姓名、职位、公司、技能...',
+            vault_filter_all: '全部 ({count})',
+            vault_filter_profiles: '个人档案 ({count})',
+            vault_filter_jobs: '职位 ({count})',
+            vault_btn_csv: 'CSV',
+            vault_btn_csv_tip: '导出档案库汇总表为 CSV（支持 Excel / 表格直接打开）',
+            vault_btn_backup: '备份',
+            vault_btn_backup_tip: '导出完整档案库 JSON 备份',
+            vault_btn_import: '导入',
+            vault_btn_import_tip: '从 JSON 备份恢复档案库记录',
+            vault_empty_title: '本地档案库暂无记录',
+            vault_no_match_title: '未找到匹配的记录',
+            vault_empty_hint: '每次导出的领英档案或职位都会自动归档于此，方便随时重新导出，或将「1 个目标职位 + 多位面试官」一键打包为综合 AI 情报合集。',
+            vault_pill_job: '职位',
+            vault_pill_profile: '档案',
+            vault_default_job: '职位',
+            vault_default_profile: '个人档案',
+            vault_profile_stats: '{years} 年工龄 · {skills} 项技能',
+            vault_act_copy_ai_label: 'AI',
+            vault_act_copy_ai_tip: '复制 AI Markdown',
+            vault_act_md_tip: '下载 Markdown',
+            vault_act_pdf_tip: '导出极简矢量 PDF',
+            vault_act_json_tip: '下载 JSON',
+            vault_act_remove_tip: '从档案库移除',
+
+            // Hub Tab 3: Settings
+            settings_sec_interface: '语言与外观界面',
+            settings_sec_capture: '深度采集引擎',
+            settings_sec_ai: 'AI 情报分析与输出格式',
+            settings_sec_vault: '档案库、快捷键与维护',
+            settings_default_action_label: '悬浮条主按钮动作',
+            settings_default_action_hint: '点击主蓝色胶囊按钮时触发的默认导出格式。',
+            settings_action_pdf: '极简矢量 PDF',
+            settings_action_md: 'AI 就绪 Markdown (.md)',
+            settings_action_json: '结构化 JSON (.json)',
+            settings_action_copy: '一键复制给 AI',
+            settings_hydrate_label: '渐进式懒加载水合',
+            settings_hydrate_hint: '平滑滚动档案页面以触发懒加载模块，完成后自动精准还原滚动位置。',
+            settings_contact_label: '静默采集联系方式浮层',
+            settings_contact_hint: '快速无闪烁读取「联系方式」弹窗中的邮箱、个人网站、电话、X/Twitter 与好友时间。',
+            settings_enrich_label: '补全截断模块（Voyager + 详情页）',
+            settings_enrich_hint: '当领英通过「显示全部」折叠技能、经历或认证时，以限流保护的温和节奏自动补全。',
+            settings_activity_label: '包含近期动态摘录',
+            settings_activity_hint: '采集个人档案上可见的近期发帖与动态摘录。',
+            settings_interests_label: '包含兴趣与关注板块',
+            settings_interests_hint: '采集关注的行业领袖、公司与群组。',
+            settings_company_about_label: '职位导出附带「关于公司」卡片',
+            settings_company_about_hint: '在职位导出末尾追加公司简介、所属行业与员工规模。',
+            settings_analytics_label: '包含职业与职位情报分析',
+            settings_analytics_hint: '本地确定性计算去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵与岗位工具信号。',
+            settings_audit_label: '包含数据完整度与来源审计',
+            settings_audit_hint: '精确报告各板块采集条数与数据来源，防止 AI 对未展示内容产生幻觉。',
+            settings_yaml_label: 'Markdown 顶部包含 YAML Frontmatter',
+            settings_yaml_hint: '在 .md 文件顶部生成兼容 Obsidian / Notion / LLM 的 YAML 结构化元数据头。',
+            settings_paper_label: 'PDF 纸张尺寸',
+            settings_paper_hint: '极简矢量 PDF 的页面规格。',
+            settings_paper_a4: 'A4（210 x 297 mm — 国际通用）',
+            settings_paper_letter: 'US Letter（8.5 x 11 英寸）',
+            settings_density_label: 'PDF 排版密度',
+            settings_density_hint: '调节字号与行距以平衡信息密度与高管级阅读观感。',
+            settings_density_exec: '高管均衡版（推荐）',
+            settings_density_compact: '紧凑高密度版',
+            settings_density_spacious: '舒朗杂志版',
+            settings_filename_label: '导出文件命名规则',
+            settings_filename_hint: '控制生成的 PDF / MD / JSON 文件名格式。',
+            settings_filename_typed: '按类型前缀：Profile - 姓名 - 职位 (YYYY-MM-DD)',
+            settings_filename_classic: '经典格式：公司 - 职位 (YYYY-MM-DD)',
+            settings_filename_date: '按日期前缀：YYYY-MM-DD - 类型 - 名称',
+            settings_theme_label: '界面主题',
+            settings_theme_hint: '自动同步领英当前浅色 / 深色模式。',
+            settings_theme_auto: '自动（跟随领英主题）',
+            settings_theme_light: '浅色模式',
+            settings_theme_dark: '深色模式',
+            settings_dock_label: '悬浮快捷条显示策略',
+            settings_dock_hint: '控制右下角悬浮快捷条何时展示。',
+            settings_dock_smart: '智能模式（档案/职位页全功能，其余页紧凑档案库）',
+            settings_dock_focused: '专注模式（仅在个人档案与职位页显示）',
+            settings_dock_always: '始终显示',
+            settings_dock_hidden: '隐藏（仅通过 Alt+L 或脚本管理器菜单呼出）',
+            settings_autosave_label: '导出后自动归档至本地档案库',
+            settings_autosave_hint: '保留可搜索的本地副本，支持随时二次导出与多实体 AI 合集打包。',
+            settings_hotkeys_label: '启用全局快捷键',
+            settings_hotkeys_hint: 'Alt+Shift+P (PDF) · Alt+Shift+M (MD) · Alt+Shift+J (JSON) · Alt+Shift+C (复制 AI) · Alt+L (控制中心)。',
+            settings_tokens_label: '在提示中显示预估 LLM Token 数',
+            settings_tokens_hint: '每次导出或复制时在通知条展示估算 Token 消耗。',
+            settings_reset_label: '重置全部偏好设置',
+            settings_reset_hint: '恢复全部默认配置（不会清除本地档案库中的历史记录）。',
+            settings_reset_btn: '恢复默认',
+
+            // Hub Tab 4: Diagnostics
+            diag_heading: '实时引擎诊断',
+            diag_rescan_btn: '重新扫描 SSR',
+            diag_copy_btn: '复制诊断信息',
+
+            // Tampermonkey Menu Commands
+            menu_export_pdf: '导出当前页面为极简 PDF (Alt+Shift+P)',
+            menu_export_md: '下载 AI 就绪 Markdown (Alt+Shift+M)',
+            menu_export_json: '下载结构化 JSON (Alt+Shift+J)',
+            menu_copy_ai: '一键复制 AI Markdown (Alt+Shift+C)',
+            menu_open_hub: '打开导出中心与 AI 档案库 (Alt+L)',
+
+            // Markdown & Vector PDF Document Chrome
+            doc_verified_badge: '[已认证]',
+            doc_location: '所在地',
+            doc_industry: '所属行业',
+            doc_linkedin_url: '领英链接',
+            doc_status_badge: '状态标识',
+            doc_network: '人脉网络',
+            doc_degree: '人脉关系：{val}',
+            doc_followers: '关注者：{val}',
+            doc_connections: '好友：{val}',
+            doc_mutual_connections: '共同好友',
+            doc_email: '邮箱',
+            doc_phone: '电话',
+            doc_websites: '个人网站',
+            doc_twitter: 'X / Twitter',
+            doc_connected_since: '建立联系时间',
+            doc_career_snapshot: '职业情报总览',
+            doc_tbl_metric: '指标',
+            doc_tbl_value: '数值',
+            doc_metric_net_exp: '去重净工龄',
+            doc_net_exp_val: '{human}（{years} 年{overlapNote}）',
+            doc_overlap_note: '，已扣除 {overlap} 并行重叠期',
+            doc_metric_current_role: '当前职位与在职时长',
+            doc_metric_current_company_tenure: '当前公司累计任期',
+            doc_metric_footprint: '职业足迹',
+            doc_footprint_val: '共 {roles} 段经历，横跨 {companies} 家机构 · 平均单家任期：{avg}',
+            doc_metric_longest_tenure: '最长单家任期',
+            doc_metric_seniority: '职级演进轨迹',
+            doc_metric_highest_edu: '最高教育背景',
+            doc_metric_skills_evidence: '技能佐证度',
+            doc_skills_evidence_val: '共 {total} 项技能（{verified} 项有经历佐证）',
+            doc_promotions_heading: '识别到的内部晋升与多岗位轨迹：',
+            doc_gaps_heading: '时间线空窗期（> 3 个月，仅基于客观起止日期）：',
+            doc_gap_item: '{from} 至 {to}（{duration}）',
+            doc_role_fallback: '职位',
+            doc_dates: '时间',
+            doc_type: '类型',
+            doc_track_multi: '晋升轨迹',
+            doc_track_multi_val: '同公司多岗位晋升',
+            doc_company_page: '公司主页',
+            doc_role_skills: '岗位技能',
+            doc_attachments: '相关附件',
+            doc_degree_label: '学位/专业',
+            doc_grade_gpa: '成绩/GPA',
+            doc_activities: '社团与活动',
+            doc_cert_col_name: '认证名称',
+            doc_cert_col_issuer: '颁发机构',
+            doc_cert_col_dates: '颁发 / 有效期',
+            doc_cert_col_cred: '证书编号 / 验证链接',
+            doc_exp_prefix: '有效期至：{date}',
+            doc_verify: '核验',
+            doc_associated_with: '关联经历',
+            doc_project_link: '项目链接',
+            doc_skills_matrix_title: '技能与佐证矩阵 ({count})',
+            doc_skills_verified_heading: '经历佐证技能（在工作描述或岗位标签中出现）：',
+            doc_skill_col_name: '技能',
+            doc_skill_col_mentions: '经历提及次数',
+            doc_skill_col_endorsements: '认可数',
+            doc_skills_additional_heading: '其余已列技能 ({count})：',
+            doc_recommender_fallback: '推荐人',
+            doc_profile_link: '档案主页',
+            doc_lang_col_lang: '语言',
+            doc_lang_col_prof: '熟练度',
+            doc_link: '链接',
+            doc_post: '原文',
+            doc_recent_activity_signals: '近期动态信号 ({count})',
+            doc_audit_title: '数据完整度与来源审计',
+            doc_audit_line1: '- **采集深度**：{depth} | **前端栈**：{stack} | **数据来源**：{sources}',
+            doc_audit_line2: '- **完整度评分**：{score}%（已完整采集 {complete}/{detected} 个识别到的板块）',
+            doc_audit_partial: '- **部分采集板块**：{items}',
+
+            // Job Markdown chrome
+            doc_job_col_field: '字段',
+            doc_job_col_details: '详情',
+            doc_job_company: '招聘公司',
+            doc_job_loc_mode: '地点与办公模式',
+            doc_job_emp_level: '雇佣类型与职级',
+            doc_job_comp: '薪资范围',
+            doc_job_posted: '发布时间 / 申请人数',
+            doc_job_channel: '申请渠道',
+            doc_job_apply_link: '投递链接',
+            doc_job_url: '职位链接',
+            doc_job_signals_title: '岗位自动情报信号',
+            doc_job_stated_exp: '明确经验要求',
+            doc_job_edu_signals: '学历要求信号',
+            doc_job_lang_signals: '语言要求信号',
+            doc_job_detected_tools: '识别到的工具 / 领域 / 资质',
+            doc_job_listed_skills: '领英标注技能',
+            doc_job_hiring_team: '招聘团队 ({count})',
+            doc_job_linkedin_profile: '领英档案',
+            doc_job_about_verbatim: '职位详情（原文）',
+            doc_job_desc_missing: '_未能提取到职位描述。_',
+            doc_job_about_company: '关于 {company}',
+            doc_followers_count: '{count} 位关注者',
+
+            // Dossier Markdown chrome
+            doc_dossier_title: '# 领英 AI 综合情报合集 ({date})',
+            doc_dossier_subtitle: '已合并打包 **{jobs} 个职位** 与 **{profiles} 份个人档案**，供 AI 统一关联分析。',
+            doc_dossier_index: '## 情报合集目录',
+            doc_dossier_col_type: '类型',
+            doc_dossier_col_name: '姓名 / 职位',
+            doc_dossier_col_org: '机构 / 地点',
+            doc_dossier_col_captured: '采集日期',
+            doc_type_job: '职位',
+            doc_type_profile: '档案',
+
+            // Vector PDF chrome
+            pdf_profile_kicker: '领英个人档案高管情报简报',
+            pdf_verified_tag: '已认证',
+            pdf_degree_short: '{deg} 度人脉',
+            pdf_followers_short: '{count} 关注者',
+            pdf_connections_short: '{count} 好友',
+            pdf_connected_short: '好友建立：{date}',
+            pdf_exported_profile: '导出日期：{date}  |  领英档案：',
+            pdf_kpi_net_exp: '去重净工龄',
+            pdf_kpi_net_exp_val: '{years} 年（{roles} 段经历）',
+            pdf_kpi_orgs: '任职机构',
+            pdf_kpi_orgs_val: '{count} 家 · 平均 {avg}',
+            pdf_kpi_seniority: '职级定位',
+            pdf_kpi_skills_audit: '技能与完整度',
+            pdf_kpi_skills_audit_val: '{count} 项技能（{score}%）',
+            pdf_internal_promotions: '内部晋升轨迹：',
+            pdf_grade_prefix: '成绩：{grade}',
+            pdf_activities_prefix: '社团活动：{activities}',
+            pdf_skills_prefix: '技能：{skills}',
+            pdf_cert_col_date: '日期',
+            pdf_cert_col_id: '证书编号',
+            pdf_exp_short: '有效至 {date}',
+            pdf_skills_sec_title: '技能专长（共 {total} 项 · {verified} 项经历佐证）',
+            pdf_audit_footer: '领英终极导出器 v{version}  ·  采集深度：{depth}  ·  完整度：{score}%（{complete}/{detected} 个板块）  ·  来源：{sources}',
+            pdf_job_kicker_default: '领英招聘职位',
+            pdf_job_title_default: '领英职位详情',
+            pdf_exported_job: '导出日期：{date}  |  投递渠道：{channel}  |  链接：',
+            pdf_kpi_work_mode: '办公模式 / 类型',
+            pdf_kpi_comp: '薪资范围',
+            pdf_kpi_exp_signal: '经验要求',
+            pdf_kpi_langs_tools: '语言 / 工具信号',
+            pdf_kpi_langs_tools_val: '{count} 项工具 · {langs}',
+            pdf_job_hiring_team: '招聘团队',
+            pdf_job_about: '职位详情',
+            pdf_dossier_kicker: '领英终极导出器 · 多实体 AI 情报合集',
+            pdf_dossier_title: '综合高管情报包（共 {count} 条记录）',
+            pdf_dossier_meta: '{jobs} 个职位  ·  {profiles} 份个人档案  ·  生成于 {date}',
+            pdf_dossier_col_entity: '实体名称',
+        }),
+    });
+
+    function detectSystemLocale() {
+        try {
+            const nav = typeof navigator !== 'undefined' && navigator ? navigator : null;
+            const langs = nav && Array.isArray(nav.languages) && nav.languages.length > 0
+                ? nav.languages
+                : [nav ? (nav.language || nav.userLanguage || '') : ''];
+            for (const tag of langs) {
+                const norm = String(tag || '').trim().toLowerCase();
+                if (!norm) continue;
+                return norm.startsWith('zh') ? 'zh' : 'en';
+            }
+        } catch (_) {}
+        return 'en';
+    }
+
+    function resolveUiLocale() {
+        if (CONFIG && (CONFIG.uiLang === 'en' || CONFIG.uiLang === 'zh')) {
+            return CONFIG.uiLang;
+        }
+        return detectSystemLocale();
+    }
+
+    function t(key, vars = null) {
+        const locale = resolveUiLocale();
+        const dict = I18N[locale] || I18N.en;
+        let str = Object.prototype.hasOwnProperty.call(dict, key)
+            ? dict[key]
+            : (Object.prototype.hasOwnProperty.call(I18N.en, key) ? I18N.en[key] : key);
+        if (vars && typeof vars === 'object') {
+            for (const [k, v] of Object.entries(vars)) {
+                str = str.replaceAll(`{${k}}`, String(v ?? ''));
+            }
+        }
+        return str;
+    }
+
+    function getPromptPresetLabel(preset) {
+        if (!preset) return '';
+        return preset.labelKey ? t(preset.labelKey) : (preset.label || '');
+    }
+
+    function localizeSectionKey(key) {
+        const k = `sec_${key}`;
+        return Object.prototype.hasOwnProperty.call(I18N.en, k) ? t(k) : key;
+    }
+
+    function localizeDepth(depth) {
+        return depth === 'fast' ? t('depth_short_fast') : t('depth_short_deep');
+    }
+
+    function localizeStack(stack) {
+        const map = {
+            'Hybrid (Classic PVS + Modern SDUI)': 'stack_hybrid',
+            'Modern SDUI (Flagship-Web)': 'stack_sdui',
+            'Classic PVS (Artdeco)': 'stack_pvs',
+            'Adaptive Semantic Fallback': 'stack_fallback',
+        };
+        return map[stack] ? t(map[stack]) : (stack || '');
+    }
+
+    function localizeSource(src) {
+        const map = {
+            'Live DOM': 'source_live_dom',
+            'Contact Overlay': 'source_contact_overlay',
+            'JSON-LD': 'source_json_ld',
+            'Voyager URN Store': 'source_voyager_urn',
+            'Voyager Job Store': 'source_voyager_job',
+        };
+        return map[src] ? t(map[src]) : src;
+    }
+
+    function localizeCanonicalText(val) {
+        if (!val) return '';
+        const map = {
+            'N/A': 'val_na',
+            'Not disclosed': 'val_not_disclosed',
+            'Not explicitly specified': 'val_not_explicitly_specified',
+            'Not specified': 'val_not_specified',
+            'Not shown': 'val_not_shown',
+            'Unknown': 'val_unknown',
+            'Standard': 'val_standard',
+            'LinkedIn Easy Apply': 'val_easy_apply',
+            'External / Standard': 'val_external_apply',
+            'Open to Work': 'badge_open_to_work',
+            'Hiring': 'badge_hiring',
+            'Remote': 'workplace_remote',
+            'Hybrid': 'workplace_hybrid',
+            'On-site': 'workplace_onsite',
+            'Full-time': 'emptype_full_time',
+            'Part-time': 'emptype_part_time',
+            'Working Student': 'emptype_working_student',
+            'Internship': 'emptype_internship',
+            'Contract': 'emptype_contract',
+            'Freelance': 'emptype_freelance',
+            'Apprenticeship': 'emptype_apprenticeship',
+            'Seasonal': 'emptype_seasonal',
+            'Executive / C-Suite': 'seniority_exec',
+            'Director / VP': 'seniority_director',
+            'Manager / Lead / Principal': 'seniority_manager',
+            'Senior / Associate': 'seniority_senior',
+            'Professional / IC': 'seniority_ic',
+            'Intern / Entry': 'seniority_entry',
+            'Professional': 'seniority_prof',
+            'PhD / Doctorate': 'edu_phd',
+            "Master's / MBA": 'edu_masters',
+            "Bachelor's / University Degree": 'edu_bachelors',
+        };
+        if (map[val]) return t(map[val]);
+        if (typeof val === 'string' && val.includes(' -> ')) {
+            return val.split(' -> ').map((seg) => localizeCanonicalText(seg.trim())).join(' -> ');
+        }
+        return val;
+    }
+
+    function localizeDurationString(val) {
+        if (!val) return '';
+        if (val === 'N/A') return t('val_na');
+        if (resolveUiLocale() !== 'zh') return val;
+        return String(val)
+            .replace(/(\d+)\s*yrs?\s+(\d+)\s*mos?/gi, '$1 年 $2 个月')
+            .replace(/(\d+)\s*yrs?/gi, '$1 年')
+            .replace(/(\d+)\s*mos?/gi, '$1 个月');
+    }
+
+    function localizeMonthsHuman(months) {
+        if (!months || months <= 0) return t('val_na');
+        if (resolveUiLocale() !== 'zh') return formatMonthsHuman(months);
+        const yrs = Math.floor(months / 12);
+        const mos = months % 12;
+        if (yrs === 0) return `${mos} 个月`;
+        if (mos === 0) return `${yrs} 年`;
+        return `${yrs} 年 ${mos} 个月`;
+    }
+
+    function localizeDateRange(dr) {
+        if (!dr) return '';
+        if (resolveUiLocale() !== 'zh') return formatDateRangeReadable(dr);
+        if (dr.startYear) {
+            const s = dr.startMonth ? `${dr.startYear}年${dr.startMonth}月` : `${dr.startYear}年`;
+            const e = dr.isPresent
+                ? '至今'
+                : (dr.endYear ? (dr.endMonth ? `${dr.endYear}年${dr.endMonth}月` : `${dr.endYear}年`) : '');
+            if (e && e !== s) return `${s} – ${e}`;
+            return s;
+        }
+        return dr.rawRange || '';
     }
 
     function loadVault() {
@@ -560,6 +1715,7 @@
             GM_addValueChangeListener(KEYS.CONFIG, (_k, _o, nv, remote) => {
                 if (remote && nv) {
                     CONFIG = sanitizeConfig(nv);
+                    if (typeof registerMenuCommands === 'function') registerMenuCommands();
                     if (typeof uiRefreshAll === 'function') uiRefreshAll();
                 }
             });
@@ -1820,7 +2976,7 @@
                 iterations++;
                 y = Math.min(maxH, y + step);
                 window.scrollTo(0, y);
-                if (onProgress) onProgress(`Hydrating lazy sections (${iterations})...`);
+                if (onProgress) onProgress(t('progress_hydrating_lazy', { count: iterations }));
                 await sleep(140);
                 const newH = document.documentElement.scrollHeight;
                 if (newH > maxH) maxH = newH;
@@ -1984,7 +3140,7 @@
                     }
                 }
                 if (roundClicks === 0) break;
-                if (onProgress) onProgress(`Expanded ${clicked} hidden descriptions...`);
+                if (onProgress) onProgress(t('progress_expanded_descriptions', { count: clicked }));
                 if (!IS_TEST_ENV) await sleep(220);
             }
         });
@@ -2864,7 +4020,7 @@
         for (const deco of decoCandidates) {
             if (tried.has(deco) || isCircuitBreakerOpen()) continue;
             tried.add(deco);
-            if (onProgress) onProgress('Enriching full structured profile via Voyager...');
+            if (onProgress) onProgress(t('progress_enriching_voyager'));
             const path = `/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=${encodeURIComponent(vanity)}&decorationId=${encodeURIComponent(deco)}`;
             const res = await safeVoyagerGet(path);
             if (res) {
@@ -2892,7 +4048,7 @@
                 if (mapRef && trunc.totalReported && mapRef.size >= trunc.totalReported) continue;
             }
 
-            if (onProgress) onProgress(`Hydrating full ${key} details...`);
+            if (onProgress) onProgress(t('progress_hydrating_section', { section: localizeSectionKey(key) }));
             await sleep(jitter(480, 260));
             const html = await safeFetchSameOriginHtml(`/in/${encodeURIComponent(vanity)}/details/${trunc.detailsSlug}/`);
             if (html) {
@@ -3256,7 +4412,7 @@
 
     async function extractProfileFromDocument(rootDoc = document, ctxOverride = null, onProgress = null) {
         const ctx = ctxOverride || getPageContext(rootDoc.location?.href || location.href);
-        if (onProgress) onProgress('Scanning embedded SSR stores...');
+        if (onProgress) onProgress(t('progress_scanning_ssr'));
         scanEmbeddedStores(rootDoc, ctx.canonicalUrl);
 
         if (!IS_TEST_ENV) {
@@ -3266,11 +4422,11 @@
         const root = getPrimaryProfileRoot(rootDoc);
         const preSectionMap = locateProfileSections(root);
         if (!IS_TEST_ENV) {
-            if (onProgress) onProgress('Expanding collapsed profile descriptions...');
+            if (onProgress) onProgress(t('progress_expanding_profile'));
             await expandInlineTextsInRoot(root, onProgress, preSectionMap);
         }
 
-        if (onProgress) onProgress('Parsing profile structure...');
+        if (onProgress) onProgress(t('progress_parsing_profile'));
         const topCard = extractProfileTopCard(root, ctx, rootDoc);
         const sectionMap = locateProfileSections(root);
 
@@ -3328,7 +4484,7 @@
         // Harvest Contact Info overlay if enabled and not yet in Voyager store
         let contactInfo = null;
         if (!IS_TEST_ENV && CONFIG.captureContactInfo && topCard.hasContactInfoLink) {
-            if (onProgress) onProgress('Reading Contact Info overlay...');
+            if (onProgress) onProgress(t('progress_reading_contact'));
             contactInfo = await harvestContactInfoOverlay(root);
         }
 
@@ -3336,7 +4492,7 @@
         const enrichmentMeta = await enrichTruncatedProfile(ctx, truncationMap, onProgress);
 
         // Fusion Merge
-        if (onProgress) onProgress('Fusing multi-source data & computing analytics...');
+        if (onProgress) onProgress(t('progress_fusing_data'));
         const jsonLdList = extractJsonLd(rootDoc);
         const voyagerBucket = ctx.vanityKey ? VOYAGER_STORE.profilesByVanity.get(ctx.vanityKey) : null;
         const { profile, completeness } = fuseProfileData(
@@ -3688,7 +4844,7 @@
         const about = findJobAboutSection(pane);
         if (!about) return 0;
 
-        if (onProgress) onProgress('Expanding full job description...');
+        if (onProgress) onProgress(t('progress_expanding_job'));
         let clicked = 0;
         const seen = new WeakSet();
 
@@ -4008,7 +5164,7 @@
 
     async function extractJobFromDocument(rootDoc = document, ctxOverride = null, onProgress = null) {
         const ctx = ctxOverride || getPageContext(rootDoc.location?.href || location.href);
-        if (onProgress) onProgress('Scanning job details pane...');
+        if (onProgress) onProgress(t('progress_scanning_job'));
         scanEmbeddedStores(rootDoc, ctx.canonicalUrl);
 
         const pane = findJobDetailPane(rootDoc);
@@ -4016,7 +5172,7 @@
             await expandJobPaneDescriptions(pane, onProgress);
         }
 
-        if (onProgress) onProgress('Extracting job metadata, hiring team & requirements...');
+        if (onProgress) onProgress(t('progress_extracting_job'));
 
         // 1. Job Title
         let title = '';
@@ -4343,64 +5499,67 @@
         const subPrefix = options.embeddedInDossier ? '###' : '##';
         const itemPrefix = options.embeddedInDossier ? '####' : '###';
 
-        lines.push(`${headingPrefix} ${p.fullName}${p.pronouns ? ` (${p.pronouns})` : ''}${p.isVerified ? ' [Verified]' : ''}`);
+        lines.push(`${headingPrefix} ${p.fullName}${p.pronouns ? ` (${p.pronouns})` : ''}${p.isVerified ? ` ${t('doc_verified_badge')}` : ''}`);
         if (p.headline) lines.push(`**${p.headline}**`);
         lines.push('');
 
         // Identity & Contact Metadata Block
         const metaBullets = [];
-        if (p.location) metaBullets.push(`- **Location**: ${p.location}`);
-        if (p.industry) metaBullets.push(`- **Industry**: ${p.industry}`);
-        if (p.canonicalUrl) metaBullets.push(`- **LinkedIn URL**: ${p.canonicalUrl}`);
-        if (p.availabilityBadge) metaBullets.push(`- **Status Badge**: ${p.availabilityBadge}`);
+        if (p.location) metaBullets.push(`- **${t('doc_location')}**: ${p.location}`);
+        if (p.industry) metaBullets.push(`- **${t('doc_industry')}**: ${p.industry}`);
+        if (p.canonicalUrl) metaBullets.push(`- **${t('doc_linkedin_url')}**: ${p.canonicalUrl}`);
+        if (p.availabilityBadge) metaBullets.push(`- **${t('doc_status_badge')}**: ${localizeCanonicalText(p.availabilityBadge)}`);
         const networkBits = [
-            p.connectionDegree ? `Degree: ${p.connectionDegree}` : '',
-            p.followers ? `Followers: ${p.followers}` : '',
-            p.connections ? `Connections: ${p.connections}` : '',
+            p.connectionDegree ? t('doc_degree', { val: p.connectionDegree }) : '',
+            p.followers ? t('doc_followers', { val: p.followers }) : '',
+            p.connections ? t('doc_connections', { val: p.connections }) : '',
         ].filter(Boolean);
-        if (networkBits.length > 0) metaBullets.push(`- **Network**: ${networkBits.join(' · ')}`);
-        if (p.mutualConnections) metaBullets.push(`- **Mutual Connections**: ${p.mutualConnections}`);
+        if (networkBits.length > 0) metaBullets.push(`- **${t('doc_network')}**: ${networkBits.join(' · ')}`);
+        if (p.mutualConnections) metaBullets.push(`- **${t('doc_mutual_connections')}**: ${p.mutualConnections}`);
 
         const ci = p.contactInfo || {};
-        if (ci.email) metaBullets.push(`- **Email**: ${ci.email}`);
-        if (ci.phones && ci.phones.length > 0) metaBullets.push(`- **Phone**: ${ci.phones.join(', ')}`);
+        if (ci.email) metaBullets.push(`- **${t('doc_email')}**: ${ci.email}`);
+        if (ci.phones && ci.phones.length > 0) metaBullets.push(`- **${t('doc_phone')}**: ${ci.phones.join(', ')}`);
         if (ci.websites && ci.websites.length > 0) {
-            metaBullets.push(`- **Websites**: ${ci.websites.map((w) => `[${w.label || w.url}](${w.url})`).join(' · ')}`);
+            metaBullets.push(`- **${t('doc_websites')}**: ${ci.websites.map((w) => `[${w.label || w.url}](${w.url})`).join(' · ')}`);
         }
-        if (ci.twitter && ci.twitter.length > 0) metaBullets.push(`- **X / Twitter**: ${ci.twitter.join(', ')}`);
-        if (ci.connectedSince) metaBullets.push(`- **Connected Since**: ${ci.connectedSince}`);
+        if (ci.twitter && ci.twitter.length > 0) metaBullets.push(`- **${t('doc_twitter')}**: ${ci.twitter.join(', ')}`);
+        if (ci.connectedSince) metaBullets.push(`- **${t('doc_connected_since')}**: ${ci.connectedSince}`);
         if (metaBullets.length > 0) {
             lines.push(...metaBullets, '');
         }
 
         // Executive Career Intelligence Snapshot (Deterministic Local Analytics)
         if (CONFIG.includeAnalytics) {
-            lines.push(`${subPrefix} Executive Career Intelligence Snapshot`);
+            lines.push(`${subPrefix} ${t('doc_career_snapshot')}`);
             lines.push('');
-            lines.push('| Metric | Value |');
+            lines.push(`| ${t('doc_tbl_metric')} | ${t('doc_tbl_value')} |`);
             lines.push('| :--- | :--- |');
-            lines.push(`| **Net Total Experience** | ${mdCell(`${a.netExperienceHuman} (${a.netExperienceYears} yrs${a.overlapMonths > 0 ? `, ${formatMonthsHuman(a.overlapMonths)} concurrent overlap deduplicated` : ''})`)} |`);
-            lines.push(`| **Current Role & Tenure** | ${mdCell(a.currentRole ? `${a.currentRole}${a.currentCompany ? ` @ ${a.currentCompany}` : ''} (${a.currentRoleTenure})` : 'N/A')} |`);
-            lines.push(`| **Current Company Tenure** | ${mdCell(a.currentCompanyTenure)} |`);
-            lines.push(`| **Career Footprint** | ${mdCell(`${a.totalRoles} roles across ${a.uniqueCompanies} organizations · Avg company tenure: ${a.averageCompanyTenure}`)} |`);
-            lines.push(`| **Longest Organization Tenure** | ${mdCell(a.longestCompanyTenure)} |`);
-            lines.push(`| **Seniority Trajectory** | ${mdCell(a.seniorityArc)} |`);
-            lines.push(`| **Highest Education** | ${mdCell(a.highestEducation)} |`);
-            lines.push(`| **Skills Evidence** | ${mdCell(`${a.totalSkills} total skills (${a.verifiedSkillsCount} role-verified)`)} |`);
+            const overlapNote = a.overlapMonths > 0
+                ? t('doc_overlap_note', { overlap: localizeMonthsHuman(a.overlapMonths) })
+                : '';
+            lines.push(`| **${t('doc_metric_net_exp')}** | ${mdCell(t('doc_net_exp_val', { human: localizeDurationString(a.netExperienceHuman), years: a.netExperienceYears, overlapNote }))} |`);
+            lines.push(`| **${t('doc_metric_current_role')}** | ${mdCell(a.currentRole ? `${a.currentRole}${a.currentCompany ? ` @ ${a.currentCompany}` : ''} (${localizeDurationString(a.currentRoleTenure)})` : t('val_na'))} |`);
+            lines.push(`| **${t('doc_metric_current_company_tenure')}** | ${mdCell(localizeDurationString(a.currentCompanyTenure))} |`);
+            lines.push(`| **${t('doc_metric_footprint')}** | ${mdCell(t('doc_footprint_val', { roles: a.totalRoles, companies: a.uniqueCompanies, avg: localizeDurationString(a.averageCompanyTenure) }))} |`);
+            lines.push(`| **${t('doc_metric_longest_tenure')}** | ${mdCell(localizeDurationString(a.longestCompanyTenure))} |`);
+            lines.push(`| **${t('doc_metric_seniority')}** | ${mdCell(localizeCanonicalText(a.seniorityArc))} |`);
+            lines.push(`| **${t('doc_metric_highest_edu')}** | ${mdCell(localizeCanonicalText(a.highestEducation))} |`);
+            lines.push(`| **${t('doc_metric_skills_evidence')}** | ${mdCell(t('doc_skills_evidence_val', { total: a.totalSkills, verified: a.verifiedSkillsCount }))} |`);
             lines.push('');
 
             if (a.internalPromotions && a.internalPromotions.length > 0) {
-                lines.push('**Detected Internal Promotions & Multi-Role Tracks:**');
+                lines.push(`**${t('doc_promotions_heading')}**`);
                 for (const pr of a.internalPromotions) {
-                    lines.push(`- **${pr.company}** (${pr.totalTenure}): ${pr.progression}`);
+                    lines.push(`- **${pr.company}** (${localizeDurationString(pr.totalTenure)}): ${pr.progression}`);
                 }
                 lines.push('');
             }
 
             if (a.careerGaps && a.careerGaps.length > 0) {
-                lines.push('**Chronological Timeline Gaps (> 3 months, factual dates only):**');
+                lines.push(`**${t('doc_gaps_heading')}**`);
                 for (const g of a.careerGaps) {
-                    lines.push(`- ${g.from} to ${g.to} (${g.humanDuration})`);
+                    lines.push(`- ${t('doc_gap_item', { from: g.from, to: g.to, duration: localizeDurationString(g.humanDuration) })}`);
                 }
                 lines.push('');
             }
@@ -4408,29 +5567,29 @@
 
         // About / Summary
         if (p.about) {
-            lines.push(`${subPrefix} About`, '', p.about, '');
+            lines.push(`${subPrefix} ${t('sec_about')}`, '', p.about, '');
         }
 
         // Experience
         if (p.experience && p.experience.length > 0) {
-            lines.push(`${subPrefix} Experience (${p.experience.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_experience')} (${p.experience.length})`, '');
             for (const role of p.experience) {
-                const headerParts = [role.title || 'Role'];
+                const headerParts = [role.title || t('doc_role_fallback')];
                 if (role.company) headerParts.push(`@ ${role.company}`);
                 lines.push(`${itemPrefix} ${headerParts.join(' ')}`);
 
                 const subMeta = [];
-                const drText = formatDateRangeReadable(role.dateRange);
+                const drText = localizeDateRange(role.dateRange);
                 if (drText) {
-                    const dur = role.dateRange?.durationMonths ? ` (${formatMonthsHuman(role.dateRange.durationMonths)})` : (role.dateRange?.rawDuration ? ` (${role.dateRange.rawDuration})` : '');
-                    subMeta.push(`**Dates**: ${drText}${dur}`);
+                    const dur = role.dateRange?.durationMonths ? ` (${localizeMonthsHuman(role.dateRange.durationMonths)})` : (role.dateRange?.rawDuration ? ` (${localizeDurationString(role.dateRange.rawDuration)})` : '');
+                    subMeta.push(`**${t('doc_dates')}**: ${drText}${dur}`);
                 }
-                if (role.employmentType) subMeta.push(`**Type**: ${role.employmentType}`);
+                if (role.employmentType) subMeta.push(`**${t('doc_type')}**: ${localizeCanonicalText(role.employmentType)}`);
                 if (role.location || role.workplaceType) {
-                    subMeta.push(`**Location**: ${[role.location, role.workplaceType].filter(Boolean).join(' · ')}`);
+                    subMeta.push(`**${t('doc_location')}**: ${[role.location, localizeCanonicalText(role.workplaceType)].filter(Boolean).join(' · ')}`);
                 }
-                if (role.isGroupedPromotion) subMeta.push('**Track**: Multi-role progression');
-                if (role.companyUrl) subMeta.push(`[Company Page](${role.companyUrl})`);
+                if (role.isGroupedPromotion) subMeta.push(`**${t('doc_track_multi')}**: ${t('doc_track_multi_val')}`);
+                if (role.companyUrl) subMeta.push(`[${t('doc_company_page')}](${role.companyUrl})`);
                 if (subMeta.length > 0) lines.push(subMeta.join(' | '));
                 lines.push('');
 
@@ -4438,41 +5597,41 @@
                     lines.push(role.description, '');
                 }
                 if (role.skills && role.skills.length > 0) {
-                    lines.push(`*Role Skills*: ${role.skills.join(' · ')}`, '');
+                    lines.push(`*${t('doc_role_skills')}*: ${role.skills.join(' · ')}`, '');
                 }
                 if (role.media && role.media.length > 0) {
-                    lines.push(`*Attachments*: ${role.media.map((m) => `[${m.title}](${m.url})`).join(' · ')}`, '');
+                    lines.push(`*${t('doc_attachments')}*: ${role.media.map((m) => `[${m.title}](${m.url})`).join(' · ')}`, '');
                 }
             }
         }
 
         // Education
         if (p.education && p.education.length > 0) {
-            lines.push(`${subPrefix} Education (${p.education.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_education')} (${p.education.length})`, '');
             for (const edu of p.education) {
                 lines.push(`${itemPrefix} ${edu.school}`);
                 const degLine = [edu.degree, edu.fieldOfStudy].filter(Boolean).join(', ');
                 const edMeta = [];
-                if (degLine) edMeta.push(`**Degree**: ${degLine}`);
-                const dr = formatDateRangeReadable(edu.dateRange);
-                if (dr) edMeta.push(`**Dates**: ${dr}`);
-                if (edu.grade) edMeta.push(`**Grade/GPA**: ${edu.grade}`);
+                if (degLine) edMeta.push(`**${t('doc_degree_label')}**: ${degLine}`);
+                const dr = localizeDateRange(edu.dateRange);
+                if (dr) edMeta.push(`**${t('doc_dates')}**: ${dr}`);
+                if (edu.grade) edMeta.push(`**${t('doc_grade_gpa')}**: ${edu.grade}`);
                 if (edMeta.length > 0) lines.push(edMeta.join(' | '));
-                if (edu.activities) lines.push(`- **Activities & Societies**: ${edu.activities}`);
+                if (edu.activities) lines.push(`- **${t('doc_activities')}**: ${edu.activities}`);
                 if (edu.description) lines.push('', edu.description);
-                if (edu.skills && edu.skills.length > 0) lines.push(`*Skills*: ${edu.skills.join(' · ')}`);
+                if (edu.skills && edu.skills.length > 0) lines.push(`*${t('sec_skills')}*: ${edu.skills.join(' · ')}`);
                 lines.push('');
             }
         }
 
         // Licenses & Certifications
         if (p.certifications && p.certifications.length > 0) {
-            lines.push(`${subPrefix} Licenses & Certifications (${p.certifications.length})`, '');
-            lines.push('| Certification | Issuer | Issued / Expires | Credential ID / Link |');
+            lines.push(`${subPrefix} ${t('sec_certifications')} (${p.certifications.length})`, '');
+            lines.push(`| ${t('doc_cert_col_name')} | ${t('doc_cert_col_issuer')} | ${t('doc_cert_col_dates')} | ${t('doc_cert_col_cred')} |`);
             lines.push('| :--- | :--- | :--- | :--- |');
             for (const c of p.certifications) {
-                const dates = [c.issueDate, c.expirationDate ? `Exp: ${c.expirationDate}` : ''].filter(Boolean).join(' · ') || '—';
-                const cred = [c.credentialId, c.credentialUrl ? `[Verify](${c.credentialUrl})` : ''].filter(Boolean).join(' · ') || '—';
+                const dates = [c.issueDate, c.expirationDate ? t('doc_exp_prefix', { date: c.expirationDate }) : ''].filter(Boolean).join(' · ') || '—';
+                const cred = [c.credentialId, c.credentialUrl ? `[${t('doc_verify')}](${c.credentialUrl})` : ''].filter(Boolean).join(' · ') || '—';
                 lines.push(`| ${mdCell(c.name)} | ${mdCell(c.issuer)} | ${mdCell(dates)} | ${cred} |`);
             }
             lines.push('');
@@ -4480,31 +5639,31 @@
 
         // Projects
         if (p.projects && p.projects.length > 0) {
-            lines.push(`${subPrefix} Projects (${p.projects.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_projects')} (${p.projects.length})`, '');
             for (const pr of p.projects) {
                 lines.push(`${itemPrefix} ${pr.name}`);
                 const pm = [];
-                const dr = formatDateRangeReadable(pr.dateRange);
-                if (dr) pm.push(`**Dates**: ${dr}`);
-                if (pr.associatedWith) pm.push(`**Associated with**: ${pr.associatedWith}`);
-                if (pr.url) pm.push(`[Project Link](${pr.url})`);
+                const dr = localizeDateRange(pr.dateRange);
+                if (dr) pm.push(`**${t('doc_dates')}**: ${dr}`);
+                if (pr.associatedWith) pm.push(`**${t('doc_associated_with')}**: ${pr.associatedWith}`);
+                if (pr.url) pm.push(`[${t('doc_project_link')}](${pr.url})`);
                 if (pm.length > 0) lines.push(pm.join(' | '));
                 if (pr.description) lines.push('', pr.description);
-                if (pr.skills && pr.skills.length > 0) lines.push(`*Skills*: ${pr.skills.join(' · ')}`);
+                if (pr.skills && pr.skills.length > 0) lines.push(`*${t('sec_skills')}*: ${pr.skills.join(' · ')}`);
                 lines.push('');
             }
         }
 
         // Skills & Evidence Matrix
         if (p.skills && p.skills.length > 0) {
-            lines.push(`${subPrefix} Skills & Evidence Matrix (${p.skills.length})`, '');
+            lines.push(`${subPrefix} ${t('doc_skills_matrix_title', { count: p.skills.length })}`, '');
             const matrix = a.skillEvidenceMatrix || [];
             const roleVerified = matrix.filter((s) => s.evidenceLevel === 'Role-Verified');
             const otherSkills = matrix.filter((s) => s.evidenceLevel !== 'Role-Verified');
 
             if (roleVerified.length > 0) {
-                lines.push('**Role-Verified Skills (backed by experience descriptions or role tags):**');
-                lines.push('| Skill | Role Mentions | Endorsements |');
+                lines.push(`**${t('doc_skills_verified_heading')}**`);
+                lines.push(`| ${t('doc_skill_col_name')} | ${t('doc_skill_col_mentions')} | ${t('doc_skill_col_endorsements')} |`);
                 lines.push('| :--- | :---: | :---: |');
                 for (const s of roleVerified) {
                     lines.push(`| ${mdCell(s.name)} | ${s.roleMentions} | ${s.endorsements ?? '—'} |`);
@@ -4512,7 +5671,7 @@
                 lines.push('');
             }
             if (otherSkills.length > 0) {
-                lines.push(`**Additional Listed Skills (${otherSkills.length}):**`);
+                lines.push(`**${t('doc_skills_additional_heading', { count: otherSkills.length })}**`);
                 lines.push(otherSkills.map((s) => (s.endorsements ? `${s.name} (${s.endorsements})` : s.name)).join(' · '));
                 lines.push('');
             }
@@ -4520,10 +5679,10 @@
 
         // Recommendations
         if (p.recommendations && p.recommendations.length > 0) {
-            lines.push(`${subPrefix} Recommendations (${p.recommendations.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_recommendations')} (${p.recommendations.length})`, '');
             for (const rec of p.recommendations) {
-                const by = rec.authorName ? `**${rec.authorName}**${rec.authorHeadline ? ` — ${rec.authorHeadline}` : ''}` : 'Recommender';
-                lines.push(`- ${by}${rec.relationship ? ` *(${rec.relationship})*` : ''}${rec.authorUrl ? ` ([Profile](${rec.authorUrl}))` : ''}`);
+                const by = rec.authorName ? `**${rec.authorName}**${rec.authorHeadline ? ` — ${rec.authorHeadline}` : ''}` : t('doc_recommender_fallback');
+                lines.push(`- ${by}${rec.relationship ? ` *(${rec.relationship})*` : ''}${rec.authorUrl ? ` ([${t('doc_profile_link')}](${rec.authorUrl}))` : ''}`);
                 lines.push(`  > ${rec.text.replace(/\n+/g, '\n  > ')}`);
                 lines.push('');
             }
@@ -4531,8 +5690,8 @@
 
         // Languages
         if (p.languages && p.languages.length > 0) {
-            lines.push(`${subPrefix} Languages (${p.languages.length})`, '');
-            lines.push('| Language | Proficiency |');
+            lines.push(`${subPrefix} ${t('sec_languages')} (${p.languages.length})`, '');
+            lines.push(`| ${t('doc_lang_col_lang')} | ${t('doc_lang_col_prof')} |`);
             lines.push('| :--- | :--- |');
             for (const l of p.languages) {
                 lines.push(`| ${mdCell(l.language)} | ${mdCell(l.proficiency)} |`);
@@ -4542,9 +5701,9 @@
 
         // Publications
         if (p.publications && p.publications.length > 0) {
-            lines.push(`${subPrefix} Publications (${p.publications.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_publications')} (${p.publications.length})`, '');
             for (const pub of p.publications) {
-                lines.push(`- **${pub.title}**${pub.publisherAndDate ? ` — ${pub.publisherAndDate}` : ''}${pub.url ? ` ([Link](${pub.url}))` : ''}`);
+                lines.push(`- **${pub.title}**${pub.publisherAndDate ? ` — ${pub.publisherAndDate}` : ''}${pub.url ? ` ([${t('doc_link')}](${pub.url}))` : ''}`);
                 if (pub.description) lines.push(`  ${pub.description.replace(/\n+/g, ' ')}`);
             }
             lines.push('');
@@ -4552,9 +5711,9 @@
 
         // Patents
         if (p.patents && p.patents.length > 0) {
-            lines.push(`${subPrefix} Patents (${p.patents.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_patents')} (${p.patents.length})`, '');
             for (const pat of p.patents) {
-                lines.push(`- **${pat.title}**${pat.patentMeta ? ` — ${pat.patentMeta}` : ''}${pat.url ? ` ([Link](${pat.url}))` : ''}`);
+                lines.push(`- **${pat.title}**${pat.patentMeta ? ` — ${pat.patentMeta}` : ''}${pat.url ? ` ([${t('doc_link')}](${pat.url}))` : ''}`);
                 if (pat.description) lines.push(`  ${pat.description.replace(/\n+/g, ' ')}`);
             }
             lines.push('');
@@ -4562,7 +5721,7 @@
 
         // Honors & Awards
         if (p.honors && p.honors.length > 0) {
-            lines.push(`${subPrefix} Honors & Awards (${p.honors.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_honors')} (${p.honors.length})`, '');
             for (const h of p.honors) {
                 lines.push(`- **${h.title}**${h.issuerAndDate ? ` — ${h.issuerAndDate}` : ''}`);
                 if (h.description) lines.push(`  ${h.description.replace(/\n+/g, ' ')}`);
@@ -4572,9 +5731,9 @@
 
         // Volunteering
         if (p.volunteering && p.volunteering.length > 0) {
-            lines.push(`${subPrefix} Volunteering (${p.volunteering.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_volunteering')} (${p.volunteering.length})`, '');
             for (const v of p.volunteering) {
-                const dr = formatDateRangeReadable(v.dateRange);
+                const dr = localizeDateRange(v.dateRange);
                 lines.push(`- **${v.role}**${v.organization ? ` @ ${v.organization}` : ''}${dr ? ` (${dr})` : ''}`);
                 if (v.description) lines.push(`  ${v.description.replace(/\n+/g, ' ')}`);
             }
@@ -4583,23 +5742,23 @@
 
         // Test Scores
         if (p.testScores && p.testScores.length > 0) {
-            lines.push(`${subPrefix} Test Scores (${p.testScores.length})`, '');
-            for (const t of p.testScores) {
-                lines.push(`- **${t.name}**: ${t.scoreAndDate || 'Recorded'}${t.description ? ` — ${t.description}` : ''}`);
+            lines.push(`${subPrefix} ${t('sec_testScores')} (${p.testScores.length})`, '');
+            for (const ts of p.testScores) {
+                lines.push(`- **${ts.name}**: ${ts.scoreAndDate || t('val_recorded')}${ts.description ? ` — ${ts.description}` : ''}`);
             }
             lines.push('');
         }
 
         // Courses
         if (p.courses && p.courses.length > 0) {
-            lines.push(`${subPrefix} Courses (${p.courses.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_courses')} (${p.courses.length})`, '');
             lines.push(p.courses.map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join(' · '));
             lines.push('');
         }
 
         // Organizations
         if (p.organizations && p.organizations.length > 0) {
-            lines.push(`${subPrefix} Organizations (${p.organizations.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_organizations')} (${p.organizations.length})`, '');
             for (const o of p.organizations) {
                 lines.push(`- **${o.name}**${o.roleAndDate ? ` — ${o.roleAndDate}` : ''}${o.description ? `: ${o.description}` : ''}`);
             }
@@ -4608,9 +5767,9 @@
 
         // Featured
         if (p.featured && p.featured.length > 0) {
-            lines.push(`${subPrefix} Featured (${p.featured.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_featured')} (${p.featured.length})`, '');
             for (const f of p.featured) {
-                lines.push(`- **${f.title}**${f.subtitle ? ` — ${f.subtitle}` : ''}${f.url ? ` ([Link](${f.url}))` : ''}`);
+                lines.push(`- **${f.title}**${f.subtitle ? ` — ${f.subtitle}` : ''}${f.url ? ` ([${t('doc_link')}](${f.url}))` : ''}`);
                 if (f.description) lines.push(`  ${f.description.replace(/\n+/g, ' ')}`);
             }
             lines.push('');
@@ -4618,28 +5777,38 @@
 
         // Recent Activity
         if (CONFIG.includeActivity && p.activity && p.activity.length > 0) {
-            lines.push(`${subPrefix} Recent Activity Signals (${p.activity.length})`, '');
+            lines.push(`${subPrefix} ${t('doc_recent_activity_signals', { count: p.activity.length })}`, '');
             for (const act of p.activity) {
-                lines.push(`- ${act.excerpt}${act.url ? ` ([Post](${act.url}))` : ''}`);
+                lines.push(`- ${act.excerpt}${act.url ? ` ([${t('doc_post')}](${act.url}))` : ''}`);
             }
             lines.push('');
         }
 
         // Interests
         if (CONFIG.includeInterests && p.interests && p.interests.length > 0) {
-            lines.push(`${subPrefix} Interests (${p.interests.length})`, '');
+            lines.push(`${subPrefix} ${t('sec_interests')} (${p.interests.length})`, '');
             lines.push(p.interests.map((it) => (it.meta ? `${it.name} (${it.meta})` : it.name)).join(' · '));
             lines.push('');
         }
 
         // Data Completeness & Provenance Audit
         if (CONFIG.includeCompletenessAudit && comp.sections) {
-            lines.push(`${subPrefix} Data Completeness & Provenance Audit`);
-            lines.push(`- **Capture Depth**: ${record.captureDepth || CONFIG.captureDepth} | **Stack**: ${record.stackDetected || 'Auto'} | **Sources**: ${(comp.sources || ['Live DOM']).join(', ')}`);
-            lines.push(`- **Completeness Score**: ${comp.scorePercent ?? 100}% (${comp.completeSections ?? 0}/${comp.detectedSections ?? 0} detected sections captured in full)`);
+            lines.push(`${subPrefix} ${t('doc_audit_title')}`);
+            lines.push(t('doc_audit_line1', {
+                depth: localizeDepth(record.captureDepth || CONFIG.captureDepth),
+                stack: localizeStack(record.stackDetected) || t('lang_auto'),
+                sources: (comp.sources || ['Live DOM']).map(localizeSource).join(', '),
+            }));
+            lines.push(t('doc_audit_line2', {
+                score: comp.scorePercent ?? 100,
+                complete: comp.completeSections ?? 0,
+                detected: comp.detectedSections ?? 0,
+            }));
             const partials = Object.entries(comp.sections).filter(([, s]) => s.status === 'partial');
             if (partials.length > 0) {
-                lines.push(`- **Partially Captured Sections**: ${partials.map(([k, s]) => `${k} (${s.captured}/${s.expectedTotal})`).join(', ')}`);
+                lines.push(t('doc_audit_partial', {
+                    items: partials.map(([k, s]) => `${localizeSectionKey(k)} (${s.captured}/${s.expectedTotal})`).join(', '),
+                }));
             }
             lines.push('');
         }
@@ -4683,55 +5852,55 @@
         lines.push(`${headingPrefix} ${j.title} — ${j.company}`, '');
 
         // Structured Metadata Table
-        lines.push('| Field | Details |');
+        lines.push(`| ${t('doc_job_col_field')} | ${t('doc_job_col_details')} |`);
         lines.push('| :--- | :--- |');
-        lines.push(`| **Company** | ${j.companyUrl ? `[${mdCell(j.company)}](${j.companyUrl})` : mdCell(j.company)} |`);
-        lines.push(`| **Location & Work Mode** | ${mdCell([j.location, j.workplaceType].filter(Boolean).join(' · ') || 'Not specified')} |`);
-        lines.push(`| **Employment & Level** | ${mdCell([j.employmentType, j.seniorityLevel].filter(Boolean).join(' · ') || 'Not specified')} |`);
-        lines.push(`| **Compensation** | ${mdCell(a.salaryDetected)} |`);
-        lines.push(`| **Posted / Applicants** | ${mdCell([j.postedDate, j.applicantsText].filter(Boolean).join(' · ') || 'Not shown')} |`);
-        lines.push(`| **Application Channel** | ${mdCell(j.applyType)}${j.externalApplyUrl ? ` ([Apply Link](${j.externalApplyUrl}))` : ''} |`);
-        lines.push(`| **Job URL** | ${j.canonicalUrl || '—'} |`);
+        lines.push(`| **${t('doc_job_company')}** | ${j.companyUrl ? `[${mdCell(j.company)}](${j.companyUrl})` : mdCell(j.company)} |`);
+        lines.push(`| **${t('doc_job_loc_mode')}** | ${mdCell([j.location, localizeCanonicalText(j.workplaceType)].filter(Boolean).join(' · ') || t('val_not_specified'))} |`);
+        lines.push(`| **${t('doc_job_emp_level')}** | ${mdCell([localizeCanonicalText(j.employmentType), j.seniorityLevel].filter(Boolean).join(' · ') || t('val_not_specified'))} |`);
+        lines.push(`| **${t('doc_job_comp')}** | ${mdCell(localizeCanonicalText(a.salaryDetected))} |`);
+        lines.push(`| **${t('doc_job_posted')}** | ${mdCell([j.postedDate, j.applicantsText].filter(Boolean).join(' · ') || t('val_not_shown'))} |`);
+        lines.push(`| **${t('doc_job_channel')}** | ${mdCell(localizeCanonicalText(j.applyType))}${j.externalApplyUrl ? ` ([${t('doc_job_apply_link')}](${j.externalApplyUrl}))` : ''} |`);
+        lines.push(`| **${t('doc_job_url')}** | ${j.canonicalUrl || '—'} |`);
         lines.push('');
 
         if (CONFIG.includeAnalytics) {
-            lines.push(`${subPrefix} Automated Role Signals`);
-            lines.push(`- **Stated Experience**: ${a.experienceRequirement}`);
-            lines.push(`- **Education Signals**: ${(a.educationSignals || []).join(' · ')}`);
+            lines.push(`${subPrefix} ${t('doc_job_signals_title')}`);
+            lines.push(`- **${t('doc_job_stated_exp')}**: ${localizeCanonicalText(a.experienceRequirement)}`);
+            lines.push(`- **${t('doc_job_edu_signals')}**: ${(a.educationSignals || []).map(localizeCanonicalText).join(' · ')}`);
             if (a.languageSignals && a.languageSignals.length > 0) {
-                lines.push(`- **Language Signals**: ${a.languageSignals.join(' · ')}`);
+                lines.push(`- **${t('doc_job_lang_signals')}**: ${a.languageSignals.join(' · ')}`);
             }
             if (a.detectedTools && a.detectedTools.length > 0) {
-                lines.push(`- **Detected Tools / Domains / Credentials**: ${a.detectedTools.join(' · ')}`);
+                lines.push(`- **${t('doc_job_detected_tools')}**: ${a.detectedTools.join(' · ')}`);
             }
             if (j.skillsListed && j.skillsListed.length > 0) {
-                lines.push(`- **LinkedIn Listed Skills**: ${j.skillsListed.join(' · ')}`);
+                lines.push(`- **${t('doc_job_listed_skills')}**: ${j.skillsListed.join(' · ')}`);
             }
             lines.push('');
         }
 
         if (j.hiringTeam && j.hiringTeam.length > 0) {
-            lines.push(`${subPrefix} Hiring Team (${j.hiringTeam.length})`, '');
+            lines.push(`${subPrefix} ${t('doc_job_hiring_team', { count: j.hiringTeam.length })}`, '');
             for (const member of j.hiringTeam) {
                 const bits = [
                     `**${member.name}**`,
                     member.roleBadge ? `(${member.roleBadge})` : '',
                     member.connectionDegree ? `[${member.connectionDegree}]` : '',
                     member.headline ? `— ${member.headline}` : '',
-                    member.profileUrl ? `· [LinkedIn Profile](${member.profileUrl})` : '',
+                    member.profileUrl ? `· [${t('doc_job_linkedin_profile')}](${member.profileUrl})` : '',
                 ].filter(Boolean);
                 lines.push(`- ${bits.join(' ')}`);
             }
             lines.push('');
         }
 
-        lines.push(`${subPrefix} About the Job (Verbatim)`, '');
-        lines.push(j.descriptionMarkdown || j.descriptionPlain || '_Job description could not be extracted._', '');
+        lines.push(`${subPrefix} ${t('doc_job_about_verbatim')}`, '');
+        lines.push(j.descriptionMarkdown || j.descriptionPlain || t('doc_job_desc_missing'), '');
 
         if (j.companyAbout && (j.companyAbout.description || j.companyAbout.industry || j.companyAbout.size)) {
             const ca = j.companyAbout;
-            lines.push(`${subPrefix} About ${ca.name || j.company}`, '');
-            const cMeta = [ca.industry, ca.size, ca.followers ? `${ca.followers} followers` : ''].filter(Boolean);
+            lines.push(`${subPrefix} ${t('doc_job_about_company', { company: ca.name || j.company })}`, '');
+            const cMeta = [ca.industry, ca.size, ca.followers ? t('doc_followers_count', { count: ca.followers }) : ''].filter(Boolean);
             if (cMeta.length > 0) lines.push(`*${cMeta.join(' · ')}*`, '');
             if (ca.description) lines.push(ca.description, '');
         }
@@ -4762,16 +5931,16 @@
             lines.push(preset.buildHeader());
         }
 
-        lines.push(`# LinkedIn AI Intelligence Dossier (${today})`, '');
-        lines.push(`Bundled **${jobs.length} Job Posting(s)** and **${profiles.length} Person Profile(s)** for unified AI analysis.`, '');
-        lines.push('## Dossier Index', '');
-        lines.push('| # | Type | Name / Role | Organization / Location | Captured |');
+        lines.push(t('doc_dossier_title', { date: today }), '');
+        lines.push(t('doc_dossier_subtitle', { jobs: jobs.length, profiles: profiles.length }), '');
+        lines.push(t('doc_dossier_index'), '');
+        lines.push(`| # | ${t('doc_dossier_col_type')} | ${t('doc_dossier_col_name')} | ${t('doc_dossier_col_org')} | ${t('doc_dossier_col_captured')} |`);
         lines.push('| :---: | :--- | :--- | :--- | :--- |');
         records.forEach((r, idx) => {
             if (r.entityType === 'job') {
-                lines.push(`| ${idx + 1} | Job | ${mdCell(r.job?.title)} | ${mdCell(`${r.job?.company || ''}${r.job?.location ? ` · ${r.job.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
+                lines.push(`| ${idx + 1} | ${t('doc_type_job')} | ${mdCell(r.job?.title)} | ${mdCell(`${r.job?.company || ''}${r.job?.location ? ` · ${r.job.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
             } else {
-                lines.push(`| ${idx + 1} | Profile | ${mdCell(r.profile?.fullName)} | ${mdCell(`${r.analytics?.currentCompany || ''}${r.profile?.location ? ` · ${r.profile.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
+                lines.push(`| ${idx + 1} | ${t('doc_type_profile')} | ${mdCell(r.profile?.fullName)} | ${mdCell(`${r.analytics?.currentCompany || ''}${r.profile?.location ? ` · ${r.profile.location}` : ''}`)} | ${(r.capturedAt || '').slice(0, 10)} |`);
             }
         });
         lines.push('', '---', '');
@@ -4832,7 +6001,7 @@
                 padding: 0;
                 background: #ffffff !important;
                 color: #1e293b !important;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Noto Sans", sans-serif;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", sans-serif;
                 font-size: ${d.font};
                 line-height: ${d.line};
             }
@@ -5065,9 +6234,9 @@
         // Header
         const header = el('div', { className: 'lue-doc-header' }, null, doc);
         const kickerText = [
-            'LINKEDIN EXECUTIVE PROFILE DOSSIER',
-            p.availabilityBadge ? `· ${p.availabilityBadge.toUpperCase()}` : '',
-            p.isVerified ? '· VERIFIED' : '',
+            t('pdf_profile_kicker'),
+            p.availabilityBadge ? `· ${localizeCanonicalText(p.availabilityBadge).toUpperCase()}` : '',
+            p.isVerified ? `· ${t('pdf_verified_tag')}` : '',
         ].filter(Boolean).join(' ');
         header.appendChild(el('div', { className: 'lue-kicker', text: kickerText }, null, doc));
         header.appendChild(el('h1', { className: 'lue-h1', text: `${p.fullName}${p.pronouns ? ` (${p.pronouns})` : ''}` }, null, doc));
@@ -5076,24 +6245,24 @@
         const meta1 = [
             p.location,
             p.industry,
-            p.connectionDegree ? `${p.connectionDegree} degree` : '',
-            p.followers ? `${p.followers} followers` : '',
-            p.connections ? `${p.connections} connections` : '',
+            p.connectionDegree ? t('pdf_degree_short', { deg: p.connectionDegree }) : '',
+            p.followers ? t('pdf_followers_short', { count: p.followers }) : '',
+            p.connections ? t('pdf_connections_short', { count: p.connections }) : '',
         ].filter(Boolean).join('  ·  ');
         if (meta1) header.appendChild(el('div', { className: 'lue-meta-row', text: meta1 }, null, doc));
 
         const ci = p.contactInfo || {};
         const contactBits = [
-            ci.email ? `Email: ${ci.email}` : '',
-            ci.phones?.length ? `Phone: ${ci.phones.join(', ')}` : '',
+            ci.email ? `${t('doc_email')}: ${ci.email}` : '',
+            ci.phones?.length ? `${t('doc_phone')}: ${ci.phones.join(', ')}` : '',
             ci.twitter?.length ? `X: ${ci.twitter.join(', ')}` : '',
-            ci.connectedSince ? `Connected: ${ci.connectedSince}` : '',
+            ci.connectedSince ? t('pdf_connected_short', { date: ci.connectedSince }) : '',
         ].filter(Boolean);
         if (contactBits.length > 0) {
             header.appendChild(el('div', { className: 'lue-meta-row', text: contactBits.join('  ·  ') }, null, doc));
         }
         if (ci.websites && ci.websites.length > 0) {
-            const webRow = el('div', { className: 'lue-meta-row' }, [el('strong', { text: 'Websites: ' }, null, doc)], doc);
+            const webRow = el('div', { className: 'lue-meta-row' }, [el('strong', { text: `${t('doc_websites')}: ` }, null, doc)], doc);
             ci.websites.forEach((w, i) => {
                 if (i > 0) webRow.appendChild(doc.createTextNode('  ·  '));
                 webRow.appendChild(el('a', { href: w.url, text: w.label && w.label !== 'Website' ? `${w.label} (${w.url})` : w.url }, null, doc));
@@ -5102,7 +6271,7 @@
         }
 
         const linkBar = el('div', { className: 'lue-link-bar' }, [
-            `Exported: ${(record.capturedAt || new Date().toISOString()).slice(0, 10)}  |  Profile: `,
+            t('pdf_exported_profile', { date: (record.capturedAt || new Date().toISOString()).slice(0, 10) }),
             el('a', { href: p.canonicalUrl || '#', text: p.canonicalUrl || '' }, null, doc),
         ], doc);
         header.appendChild(linkBar);
@@ -5112,28 +6281,28 @@
         if (CONFIG.includeAnalytics) {
             const kpiGrid = el('div', { className: 'lue-kpi-grid' }, [
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Net Experience' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: `${a.netExperienceYears} yrs (${a.totalRoles} roles)` }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_net_exp') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_net_exp_val', { years: a.netExperienceYears, roles: a.totalRoles }) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Organizations' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: `${a.uniqueCompanies} · Avg ${a.averageCompanyTenure}` }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_orgs') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_orgs_val', { count: a.uniqueCompanies, avg: localizeDurationString(a.averageCompanyTenure) }) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Seniority Track' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: a.seniorityCalibration }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_seniority') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.seniorityCalibration) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Skills & Audit' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: `${a.totalSkills} skills (${comp.scorePercent ?? 100}%)` }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_skills_audit') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_skills_audit_val', { count: a.totalSkills, score: comp.scorePercent ?? 100 }) }, null, doc),
                 ], doc),
             ], doc);
             wrap.appendChild(kpiGrid);
 
             if (a.internalPromotions && a.internalPromotions.length > 0) {
                 const promoDiv = el('div', { className: 'lue-meta-row', style: { marginBottom: '10px' } }, [
-                    el('strong', { text: 'Internal Promotions: ' }, null, doc),
-                    a.internalPromotions.map((pr) => `${pr.company} (${pr.progression}, ${pr.totalTenure})`).join('  |  '),
+                    el('strong', { text: t('pdf_internal_promotions') }, null, doc),
+                    a.internalPromotions.map((pr) => `${pr.company} (${pr.progression}, ${localizeDurationString(pr.totalTenure)})`).join('  |  '),
                 ], doc);
                 wrap.appendChild(promoDiv);
             }
@@ -5141,29 +6310,29 @@
 
         // About
         if (p.about) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: 'About' }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('sec_about') }, null, doc));
             wrap.appendChild(el('div', { className: 'lue-prose', text: p.about }, null, doc));
         }
 
         // Experience
         if (p.experience && p.experience.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Experience (${p.experience.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_experience')} (${p.experience.length})` }, null, doc));
             for (const role of p.experience) {
                 const isCompact = !role.description || role.description.length < 420;
                 const card = el('div', { className: isCompact ? 'lue-card lue-card-compact' : 'lue-card' }, null, doc);
                 card.appendChild(el('div', { className: 'lue-card-title', text: [role.title, role.company ? `@ ${role.company}` : ''].filter(Boolean).join(' ') }, null, doc));
 
-                const dr = formatDateRangeReadable(role.dateRange);
-                const dur = role.dateRange?.durationMonths ? ` (${formatMonthsHuman(role.dateRange.durationMonths)})` : '';
+                const dr = localizeDateRange(role.dateRange);
+                const dur = role.dateRange?.durationMonths ? ` (${localizeMonthsHuman(role.dateRange.durationMonths)})` : '';
                 const subLine = [
                     dr ? `${dr}${dur}` : '',
-                    role.employmentType,
-                    [role.location, role.workplaceType].filter(Boolean).join(' · '),
+                    localizeCanonicalText(role.employmentType),
+                    [role.location, localizeCanonicalText(role.workplaceType)].filter(Boolean).join(' · '),
                 ].filter(Boolean).join('  ·  ');
                 if (subLine) card.appendChild(el('div', { className: 'lue-card-sub', text: subLine }, null, doc));
                 if (role.description) card.appendChild(el('div', { className: 'lue-prose', text: role.description }, null, doc));
                 if (role.skills && role.skills.length > 0) {
-                    card.appendChild(el('div', { className: 'lue-meta-row', text: `Skills: ${role.skills.join(' · ')}` }, null, doc));
+                    card.appendChild(el('div', { className: 'lue-meta-row', text: t('pdf_skills_prefix', { skills: role.skills.join(' · ') }) }, null, doc));
                 }
                 wrap.appendChild(card);
             }
@@ -5171,17 +6340,17 @@
 
         // Education
         if (p.education && p.education.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Education (${p.education.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_education')} (${p.education.length})` }, null, doc));
             for (const edu of p.education) {
                 const card = el('div', { className: 'lue-card lue-card-compact' }, null, doc);
                 card.appendChild(el('div', { className: 'lue-card-title', text: edu.school }, null, doc));
                 const sub = [
                     [edu.degree, edu.fieldOfStudy].filter(Boolean).join(', '),
-                    formatDateRangeReadable(edu.dateRange),
-                    edu.grade ? `Grade: ${edu.grade}` : '',
+                    localizeDateRange(edu.dateRange),
+                    edu.grade ? t('pdf_grade_prefix', { grade: edu.grade }) : '',
                 ].filter(Boolean).join('  ·  ');
                 if (sub) card.appendChild(el('div', { className: 'lue-card-sub', text: sub }, null, doc));
-                if (edu.activities) card.appendChild(el('div', { className: 'lue-meta-row', text: `Activities: ${edu.activities}` }, null, doc));
+                if (edu.activities) card.appendChild(el('div', { className: 'lue-meta-row', text: t('pdf_activities_prefix', { activities: edu.activities }) }, null, doc));
                 if (edu.description) card.appendChild(el('div', { className: 'lue-prose', text: edu.description }, null, doc));
                 wrap.appendChild(card);
             }
@@ -5189,14 +6358,14 @@
 
         // Licenses & Certifications
         if (p.certifications && p.certifications.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Licenses & Certifications (${p.certifications.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_certifications')} (${p.certifications.length})` }, null, doc));
             const table = el('table', { className: 'lue-table' }, [
                 el('thead', null, [
                     el('tr', null, [
-                        el('th', { text: 'Certification' }, null, doc),
-                        el('th', { text: 'Issuer' }, null, doc),
-                        el('th', { text: 'Date' }, null, doc),
-                        el('th', { text: 'Credential ID' }, null, doc),
+                        el('th', { text: t('doc_cert_col_name') }, null, doc),
+                        el('th', { text: t('doc_cert_col_issuer') }, null, doc),
+                        el('th', { text: t('pdf_cert_col_date') }, null, doc),
+                        el('th', { text: t('pdf_cert_col_id') }, null, doc),
                     ], doc),
                 ], doc),
             ], doc);
@@ -5205,7 +6374,7 @@
                 tbody.appendChild(el('tr', null, [
                     el('td', { text: c.name }, null, doc),
                     el('td', { text: c.issuer || '—' }, null, doc),
-                    el('td', { text: [c.issueDate, c.expirationDate ? `Exp ${c.expirationDate}` : ''].filter(Boolean).join(' · ') || '—' }, null, doc),
+                    el('td', { text: [c.issueDate, c.expirationDate ? t('pdf_exp_short', { date: c.expirationDate }) : ''].filter(Boolean).join(' · ') || '—' }, null, doc),
                     el('td', { text: c.credentialId || '—' }, null, doc),
                 ], doc));
             }
@@ -5215,11 +6384,11 @@
 
         // Projects
         if (p.projects && p.projects.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Projects (${p.projects.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_projects')} (${p.projects.length})` }, null, doc));
             for (const pr of p.projects) {
                 const card = el('div', { className: 'lue-card lue-card-compact' }, null, doc);
                 card.appendChild(el('div', { className: 'lue-card-title', text: pr.name }, null, doc));
-                const sub = [formatDateRangeReadable(pr.dateRange), pr.associatedWith].filter(Boolean).join('  ·  ');
+                const sub = [localizeDateRange(pr.dateRange), pr.associatedWith].filter(Boolean).join('  ·  ');
                 if (sub) card.appendChild(el('div', { className: 'lue-card-sub', text: sub }, null, doc));
                 if (pr.description) card.appendChild(el('div', { className: 'lue-prose', text: pr.description }, null, doc));
                 wrap.appendChild(card);
@@ -5228,7 +6397,7 @@
 
         // Skills Matrix (Role-verified highlighted in LinkedIn Blue!)
         if (p.skills && p.skills.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Skills (${p.skills.length} total · ${a.verifiedSkillsCount} role-verified)` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('pdf_skills_sec_title', { total: p.skills.length, verified: a.verifiedSkillsCount }) }, null, doc));
             const chips = el('div', { className: 'lue-chip-row' }, null, doc);
             for (const s of (a.skillEvidenceMatrix || [])) {
                 const isVer = s.evidenceLevel === 'Role-Verified';
@@ -5244,7 +6413,7 @@
 
         // Languages
         if (p.languages && p.languages.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Languages (${p.languages.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_languages')} (${p.languages.length})` }, null, doc));
             const chips = el('div', { className: 'lue-chip-row' }, null, doc);
             for (const l of p.languages) {
                 chips.appendChild(el('span', { className: 'lue-chip', text: l.proficiency ? `${l.language} — ${l.proficiency}` : l.language }, null, doc));
@@ -5254,7 +6423,7 @@
 
         // Recommendations
         if (p.recommendations && p.recommendations.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Recommendations (${p.recommendations.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_recommendations')} (${p.recommendations.length})` }, null, doc));
             for (const rec of p.recommendations) {
                 const box = el('div', { className: 'lue-card-compact' }, [
                     el('div', { className: 'lue-card-title', text: `${rec.authorName}${rec.authorHeadline ? ` — ${rec.authorHeadline}` : ''}` }, null, doc),
@@ -5267,13 +6436,13 @@
 
         // Publications, Patents, Honors, Volunteering, Test Scores, Courses, Organizations, Featured
         const compactListSections = [
-            { title: 'Publications', items: p.publications, fmt: (x) => [`${x.title}${x.publisherAndDate ? ` — ${x.publisherAndDate}` : ''}`, x.description] },
-            { title: 'Patents', items: p.patents, fmt: (x) => [`${x.title}${x.patentMeta ? ` — ${x.patentMeta}` : ''}`, x.description] },
-            { title: 'Honors & Awards', items: p.honors, fmt: (x) => [`${x.title}${x.issuerAndDate ? ` — ${x.issuerAndDate}` : ''}`, x.description] },
-            { title: 'Volunteering', items: p.volunteering, fmt: (x) => [`${x.role}${x.organization ? ` @ ${x.organization}` : ''}${x.dateRange ? ` (${formatDateRangeReadable(x.dateRange)})` : ''}`, x.description] },
-            { title: 'Test Scores', items: p.testScores, fmt: (x) => [`${x.name}: ${x.scoreAndDate || ''}`, x.description] },
-            { title: 'Organizations', items: p.organizations, fmt: (x) => [`${x.name}${x.roleAndDate ? ` — ${x.roleAndDate}` : ''}`, x.description] },
-            { title: 'Featured', items: p.featured, fmt: (x) => [`${x.title}${x.subtitle ? ` — ${x.subtitle}` : ''}`, x.description] },
+            { title: t('sec_publications'), items: p.publications, fmt: (x) => [`${x.title}${x.publisherAndDate ? ` — ${x.publisherAndDate}` : ''}`, x.description] },
+            { title: t('sec_patents'), items: p.patents, fmt: (x) => [`${x.title}${x.patentMeta ? ` — ${x.patentMeta}` : ''}`, x.description] },
+            { title: t('sec_honors'), items: p.honors, fmt: (x) => [`${x.title}${x.issuerAndDate ? ` — ${x.issuerAndDate}` : ''}`, x.description] },
+            { title: t('sec_volunteering'), items: p.volunteering, fmt: (x) => [`${x.role}${x.organization ? ` @ ${x.organization}` : ''}${x.dateRange ? ` (${localizeDateRange(x.dateRange)})` : ''}`, x.description] },
+            { title: t('sec_testScores'), items: p.testScores, fmt: (x) => [`${x.name}: ${x.scoreAndDate || ''}`, x.description] },
+            { title: t('sec_organizations'), items: p.organizations, fmt: (x) => [`${x.name}${x.roleAndDate ? ` — ${x.roleAndDate}` : ''}`, x.description] },
+            { title: t('sec_featured'), items: p.featured, fmt: (x) => [`${x.title}${x.subtitle ? ` — ${x.subtitle}` : ''}`, x.description] },
         ];
         for (const sec of compactListSections) {
             if (!sec.items || sec.items.length === 0) continue;
@@ -5289,12 +6458,12 @@
         }
 
         if (p.courses && p.courses.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Courses (${p.courses.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_courses')} (${p.courses.length})` }, null, doc));
             wrap.appendChild(el('div', { className: 'lue-meta-row', text: p.courses.map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join('  ·  ') }, null, doc));
         }
 
         if (CONFIG.includeActivity && p.activity && p.activity.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `Recent Activity (${p.activity.length})` }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `${t('sec_activity')} (${p.activity.length})` }, null, doc));
             for (const act of p.activity) {
                 wrap.appendChild(el('div', { className: 'lue-card lue-card-compact' }, [
                     el('div', { className: 'lue-prose', text: act.excerpt }, null, doc),
@@ -5305,7 +6474,14 @@
         if (CONFIG.includeCompletenessAudit) {
             wrap.appendChild(el('div', {
                 className: 'lue-audit-box',
-                text: `LinkedIn Ultimate Exporter v${VERSION}  ·  Capture Depth: ${record.captureDepth || CONFIG.captureDepth}  ·  Completeness: ${comp.scorePercent ?? 100}% (${comp.completeSections ?? 0}/${comp.detectedSections ?? 0} sections)  ·  Sources: ${(comp.sources || ['Live DOM']).join(', ')}`,
+                text: t('pdf_audit_footer', {
+                    version: VERSION,
+                    depth: localizeDepth(record.captureDepth || CONFIG.captureDepth),
+                    score: comp.scorePercent ?? 100,
+                    complete: comp.completeSections ?? 0,
+                    detected: comp.detectedSections ?? 0,
+                    sources: (comp.sources || ['Live DOM']).map(localizeSource).join(', '),
+                }),
             }, null, doc));
         }
 
@@ -5319,13 +6495,13 @@
 
         // Header
         const header = el('div', { className: 'lue-doc-header' }, null, doc);
-        header.appendChild(el('div', { className: 'lue-kicker', text: j.company || 'LINKEDIN JOB POSTING' }, null, doc));
-        header.appendChild(el('h1', { className: 'lue-h1', text: j.title || 'LinkedIn Job Position' }, null, doc));
+        header.appendChild(el('div', { className: 'lue-kicker', text: j.company || t('pdf_job_kicker_default') }, null, doc));
+        header.appendChild(el('h1', { className: 'lue-h1', text: j.title || t('pdf_job_title_default') }, null, doc));
 
         const primaryMeta = [
             j.location,
-            j.workplaceType,
-            j.employmentType,
+            localizeCanonicalText(j.workplaceType),
+            localizeCanonicalText(j.employmentType),
             j.seniorityLevel,
             j.postedDate,
             j.applicantsText,
@@ -5333,7 +6509,10 @@
         if (primaryMeta) header.appendChild(el('div', { className: 'lue-meta-row', text: primaryMeta }, null, doc));
 
         const linkBar = el('div', { className: 'lue-link-bar' }, [
-            `Exported: ${(record.capturedAt || new Date().toISOString()).slice(0, 10)}  |  Channel: ${j.applyType || 'Standard'}  |  URL: `,
+            t('pdf_exported_job', {
+                date: (record.capturedAt || new Date().toISOString()).slice(0, 10),
+                channel: localizeCanonicalText(j.applyType || 'Standard'),
+            }),
             el('a', { href: j.canonicalUrl || '#', text: j.canonicalUrl || '' }, null, doc),
         ], doc);
         header.appendChild(linkBar);
@@ -5343,27 +6522,27 @@
         if (CONFIG.includeAnalytics) {
             wrap.appendChild(el('div', { className: 'lue-kpi-grid' }, [
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Work Mode / Type' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: [j.workplaceType, j.employmentType].filter(Boolean).join(' · ') || 'Standard' }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_work_mode') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: [localizeCanonicalText(j.workplaceType), localizeCanonicalText(j.employmentType)].filter(Boolean).join(' · ') || t('val_standard') }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Compensation' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: a.salaryDetected || 'Not disclosed' }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_comp') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.salaryDetected || 'Not disclosed') }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Experience Signal' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: a.experienceRequirement }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_exp_signal') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: localizeCanonicalText(a.experienceRequirement) }, null, doc),
                 ], doc),
                 el('div', { className: 'lue-kpi-card' }, [
-                    el('div', { className: 'lue-kpi-label', text: 'Languages / Tools' }, null, doc),
-                    el('div', { className: 'lue-kpi-val', text: `${(a.detectedTools || []).length} tools · ${(a.languageSignals || []).join(', ') || 'EN'}` }, null, doc),
+                    el('div', { className: 'lue-kpi-label', text: t('pdf_kpi_langs_tools') }, null, doc),
+                    el('div', { className: 'lue-kpi-val', text: t('pdf_kpi_langs_tools_val', { count: (a.detectedTools || []).length, langs: (a.languageSignals || []).join(', ') || 'EN' }) }, null, doc),
                 ], doc),
             ], doc));
 
             if (a.detectedTools && a.detectedTools.length > 0) {
                 const chips = el('div', { className: 'lue-chip-row' }, null, doc);
-                for (const t of a.detectedTools) {
-                    chips.appendChild(el('span', { className: 'lue-chip lue-chip-verified', text: t }, null, doc));
+                for (const tool of a.detectedTools) {
+                    chips.appendChild(el('span', { className: 'lue-chip lue-chip-verified', text: tool }, null, doc));
                 }
                 for (const s of (j.skillsListed || [])) {
                     if (!a.detectedTools.some((dt) => dt.toLowerCase() === s.toLowerCase())) {
@@ -5376,7 +6555,7 @@
 
         // Hiring Team
         if (j.hiringTeam && j.hiringTeam.length > 0) {
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: 'Hiring Team' }, null, doc));
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('pdf_job_hiring_team') }, null, doc));
             for (const m of j.hiringTeam) {
                 const card = el('div', { className: 'lue-card lue-card-compact' }, [
                     el('div', { className: 'lue-card-title', text: `${m.name}${m.roleBadge ? ` (${m.roleBadge})` : ''}` }, null, doc),
@@ -5388,7 +6567,7 @@
         }
 
         // About the Job
-        wrap.appendChild(el('h2', { className: 'lue-sec-title', text: 'About the Job' }, null, doc));
+        wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('pdf_job_about') }, null, doc));
         if (j._aboutDomNode) {
             const bodyDiv = el('div', { className: 'lue-jd-body' }, null, doc);
             const cleaned = sanitizeJobDomNode(j._aboutDomNode, doc);
@@ -5404,8 +6583,8 @@
         // About the Company
         if (j.companyAbout && (j.companyAbout.description || j.companyAbout.industry)) {
             const ca = j.companyAbout;
-            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: `About ${ca.name || j.company}` }, null, doc));
-            const cMeta = [ca.industry, ca.size, ca.followers ? `${ca.followers} followers` : ''].filter(Boolean).join('  ·  ');
+            wrap.appendChild(el('h2', { className: 'lue-sec-title', text: t('doc_job_about_company', { company: ca.name || j.company }) }, null, doc));
+            const cMeta = [ca.industry, ca.size, ca.followers ? t('doc_followers_count', { count: ca.followers }) : ''].filter(Boolean).join('  ·  ');
             if (cMeta) wrap.appendChild(el('div', { className: 'lue-card-sub', text: cMeta }, null, doc));
             if (ca.description) wrap.appendChild(el('div', { className: 'lue-prose', text: ca.description }, null, doc));
         }
@@ -5473,9 +6652,9 @@
 
             // Cover Summary
             const header = el('div', { className: 'lue-doc-header' }, [
-                el('div', { className: 'lue-kicker', text: 'LINKEDIN ULTIMATE EXPORTER · MULTI-ENTITY AI DOSSIER' }, null, doc),
-                el('h1', { className: 'lue-h1', text: `Executive Intelligence Pack (${records.length} Records)` }, null, doc),
-                el('div', { className: 'lue-meta-row', text: `${jobs.length} Job Posting(s)  ·  ${profiles.length} Person Profile(s)  ·  Generated ${today}` }, null, doc),
+                el('div', { className: 'lue-kicker', text: t('pdf_dossier_kicker') }, null, doc),
+                el('h1', { className: 'lue-h1', text: t('pdf_dossier_title', { count: records.length }) }, null, doc),
+                el('div', { className: 'lue-meta-row', text: t('pdf_dossier_meta', { jobs: jobs.length, profiles: profiles.length, date: today }) }, null, doc),
             ], doc);
             root.appendChild(header);
 
@@ -5483,9 +6662,9 @@
                 el('thead', null, [
                     el('tr', null, [
                         el('th', { text: '#' }, null, doc),
-                        el('th', { text: 'Type' }, null, doc),
-                        el('th', { text: 'Entity' }, null, doc),
-                        el('th', { text: 'Organization / Location' }, null, doc),
+                        el('th', { text: t('doc_dossier_col_type') }, null, doc),
+                        el('th', { text: t('pdf_dossier_col_entity') }, null, doc),
+                        el('th', { text: t('doc_dossier_col_org') }, null, doc),
                     ], doc),
                 ], doc),
             ], doc);
@@ -5493,7 +6672,7 @@
             records.forEach((r, idx) => {
                 tbody.appendChild(el('tr', null, [
                     el('td', { text: String(idx + 1) }, null, doc),
-                    el('td', { text: r.entityType === 'job' ? 'Job' : 'Profile' }, null, doc),
+                    el('td', { text: r.entityType === 'job' ? t('doc_type_job') : t('doc_type_profile') }, null, doc),
                     el('td', { text: r.entityType === 'job' ? (r.job?.title || '') : (r.profile?.fullName || '') }, null, doc),
                     el('td', { text: r.entityType === 'job' ? (r.job?.company || '') : ([r.analytics?.currentCompany, r.profile?.location].filter(Boolean).join(' · ')) }, null, doc),
                 ], doc));
@@ -5643,35 +6822,35 @@
                 ? generateProfileMarkdown(record, { promptPreset })
                 : generateJobMarkdown(record, { promptPreset });
             const ok = await copyTextToClipboard(md);
-            if (!ok) throw new Error('Clipboard write failed — check browser clipboard permissions.');
+            if (!ok) throw new Error(t('err_clipboard_failed'));
             return { format: 'copy', chars: md.length, tokens: estimateTokens(md), filename: 'Clipboard' };
         }
-        throw new Error(`Unsupported export format: ${format}`);
+        throw new Error(t('err_unsupported_format', { format }));
     }
 
     async function runLiveExport(format = CONFIG.defaultAction, options = {}) {
         const ctx = getPageContext(location.href);
         if (ctx.type === 'other') {
-            showToast('Open a LinkedIn Profile (/in/...) or Job page (/jobs/...) to export, or open the Vault (Alt+L).', 'warn', 4200);
+            showToast(t('toast_open_target_page'), 'warn', 4200);
             return null;
         }
         if (isExportRunning) {
-            showToast('An export is already in progress. Please wait a moment...', 'info', 2400);
+            showToast(t('toast_export_in_progress'), 'info', 2400);
             return null;
         }
 
         isExportRunning = true;
         const startedAt = Date.now();
-        setDockBusy(true, 'Initializing capture...');
+        setDockBusy(true, t('progress_initializing'));
 
         try {
             const record = await captureCurrentPage((phase) => {
                 setDockBusy(true, phase);
             });
-            if (!record) throw new Error('Could not recognize page context.');
+            if (!record) throw new Error(t('err_unknown_context'));
 
             if (record.entityType === 'job' && (!record.job.descriptionMarkdown || record.job.descriptionMarkdown.length < 30)) {
-                throw new Error('Job description is not loaded yet. Select a job posting and wait for the right panel to finish loading.');
+                throw new Error(t('err_jd_not_loaded'));
             }
 
             if (CONFIG.autoSaveVault) {
@@ -5680,7 +6859,7 @@
             recordExportStat(record.entityType);
             lastCapturedRecord = record;
 
-            setDockBusy(true, `Generating ${format.toUpperCase()}...`);
+            setDockBusy(true, t('progress_generating', { format: format.toUpperCase() }));
             const result = await deliverRecord(record, format, options);
 
             const elapsedMs = Date.now() - startedAt;
@@ -5696,24 +6875,26 @@
                 stack: record.stackDetected,
             };
 
-            const tokenNote = CONFIG.showTokenEstimate ? ` · ~${result.tokens.toLocaleString()} tokens` : '';
+            const tokenNote = CONFIG.showTokenEstimate
+                ? t('toast_token_suffix', { tokens: result.tokens.toLocaleString() })
+                : '';
             const compNote = record.entityType === 'profile' && record.completeness
-                ? ` · ${record.completeness.scorePercent}% complete`
+                ? t('toast_complete_suffix', { percent: record.completeness.scorePercent })
                 : '';
 
             if (format === 'copy') {
-                showToast(`Copied AI-Ready Markdown (${result.chars.toLocaleString()} chars${tokenNote}${compNote})`, 'success', 4800);
+                showToast(t('toast_copied_md', { chars: result.chars.toLocaleString(), tokenNote, compNote }), 'success', 4800);
             } else if (format === 'pdf') {
-                showToast(`Clean Vector PDF ready: ${result.filename}${compNote}`, 'success', 4800);
+                showToast(t('toast_pdf_ready', { filename: result.filename, compNote }), 'success', 4800);
             } else {
-                showToast(`Downloaded ${result.filename} (${result.chars.toLocaleString()} chars${tokenNote}${compNote})`, 'success', 4800);
+                showToast(t('toast_downloaded', { filename: result.filename, chars: result.chars.toLocaleString(), tokenNote, compNote }), 'success', 4800);
             }
 
             uiRefreshAll();
             return record;
         } catch (err) {
             console.error('[LinkedIn Ultimate Exporter]', err);
-            showToast(`Export failed: ${err && err.message ? err.message : String(err)}`, 'error', 5500);
+            showToast(t('toast_export_failed', { error: err && err.message ? err.message : String(err) }), 'error', 5500);
             return null;
         } finally {
             isExportRunning = false;
@@ -5723,7 +6904,7 @@
 
     async function exportBundledDossier(records, format, promptPreset = 'interview_pack') {
         if (!records || records.length === 0) {
-            showToast('Select at least one Profile or Job in the Vault first.', 'warn', 3200);
+            showToast(t('toast_select_vault_first'), 'warn', 3200);
             return;
         }
         try {
@@ -5731,25 +6912,25 @@
             const today = new Date().toISOString().slice(0, 10);
             if (format === 'pdf') {
                 exportDossierAsPdf(records);
-                showToast(`Combined Dossier PDF ready (${records.length} records)`, 'success', 4200);
+                showToast(t('toast_dossier_pdf_ready', { count: records.length }), 'success', 4200);
             } else if (format === 'markdown') {
                 const md = generateDossierMarkdown(records, { promptPreset });
                 const fn = `AI Dossier - ${records.length} Records (${today}).md`;
                 downloadTextFile(fn, md, 'text/markdown;charset=utf-8');
-                showToast(`Downloaded ${fn} (~${estimateTokens(md).toLocaleString()} tokens)`, 'success', 4500);
+                showToast(t('toast_dossier_md_ready', { filename: fn, tokens: estimateTokens(md).toLocaleString() }), 'success', 4500);
             } else if (format === 'json') {
                 const js = generateDossierJson(records);
                 const fn = `AI Dossier - ${records.length} Records (${today}).json`;
                 downloadTextFile(fn, js, 'application/json;charset=utf-8');
-                showToast(`Downloaded ${fn} (${records.length} records)`, 'success', 4500);
+                showToast(t('toast_dossier_json_ready', { filename: fn, count: records.length }), 'success', 4500);
             } else if (format === 'copy') {
                 const md = generateDossierMarkdown(records, { promptPreset });
                 const ok = await copyTextToClipboard(md);
-                if (!ok) throw new Error('Clipboard write failed.');
-                showToast(`Copied Combined AI Dossier (${records.length} records · ~${estimateTokens(md).toLocaleString()} tokens)`, 'success', 4800);
+                if (!ok) throw new Error(t('err_clipboard_simple'));
+                showToast(t('toast_dossier_copied', { count: records.length, tokens: estimateTokens(md).toLocaleString() }), 'success', 4800);
             }
         } catch (err) {
-            showToast(`Dossier export failed: ${err.message}`, 'error', 5000);
+            showToast(t('toast_dossier_failed', { error: err && err.message ? err.message : String(err) }), 'error', 5000);
         }
     }
 
@@ -6171,6 +7352,33 @@
             }
             .lue-btn-primary:hover { background: #004182; border-color: #004182; color: #ffffff; }
             .lue-btn-danger:hover { border-color: var(--lue-danger); color: var(--lue-danger); }
+            .lue-seg {
+                display: inline-flex;
+                align-items: center;
+                gap: 2px;
+                padding: 3px;
+                border-radius: 9px;
+                border: 1px solid var(--lue-border);
+                background: var(--lue-bg);
+            }
+            .lue-seg-btn {
+                height: 26px;
+                padding: 0 11px;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                color: var(--lue-text-muted);
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background 0.14s ease, color 0.14s ease;
+            }
+            .lue-seg-btn:hover { color: var(--lue-text); }
+            .lue-seg-btn.lue-active {
+                background: #0a66c2;
+                color: #ffffff;
+            }
             .lue-vault-item {
                 display: flex;
                 align-items: center;
@@ -6265,43 +7473,44 @@
         }
     }
 
-    function attachDockDrag(handle) {
-        let dragging = false;
-        let startX = 0;
-        let startY = 0;
-        let startRight = 22;
-        let startBottom = 24;
+    let dockDragState = null;
+    let dockDragWindowBound = false;
 
+    function attachDockDrag(handle) {
         handle.addEventListener('mousedown', (e) => {
             if (e.button !== 0 || !dockEl) return;
-            dragging = true;
-            startX = e.clientX;
-            startY = e.clientY;
             const rect = dockEl.getBoundingClientRect();
-            startRight = window.innerWidth - rect.right;
-            startBottom = window.innerHeight - rect.bottom;
+            dockDragState = {
+                startX: e.clientX,
+                startY: e.clientY,
+                startRight: window.innerWidth - rect.right,
+                startBottom: window.innerHeight - rect.bottom,
+            };
             e.preventDefault();
         });
 
-        window.addEventListener('mousemove', (e) => {
-            if (!dragging || !dockEl) return;
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            const newRight = Math.max(10, Math.min(window.innerWidth - dockEl.offsetWidth - 10, startRight - dx));
-            const newBottom = Math.max(10, Math.min(window.innerHeight - dockEl.offsetHeight - 10, startBottom - dy));
-            dockEl.style.right = `${Math.round(newRight)}px`;
-            dockEl.style.bottom = `${Math.round(newBottom)}px`;
-        });
-
-        window.addEventListener('mouseup', () => {
-            if (!dragging || !dockEl) return;
-            dragging = false;
-            const rect = dockEl.getBoundingClientRect();
-            gmSetRaw(KEYS.DOCK_POS, {
-                right: Math.round(window.innerWidth - rect.right),
-                bottom: Math.round(window.innerHeight - rect.bottom),
+        if (!dockDragWindowBound) {
+            dockDragWindowBound = true;
+            window.addEventListener('mousemove', (e) => {
+                if (!dockDragState || !dockEl) return;
+                const dx = e.clientX - dockDragState.startX;
+                const dy = e.clientY - dockDragState.startY;
+                const newRight = Math.max(10, Math.min(window.innerWidth - dockEl.offsetWidth - 10, dockDragState.startRight - dx));
+                const newBottom = Math.max(10, Math.min(window.innerHeight - dockEl.offsetHeight - 10, dockDragState.startBottom - dy));
+                dockEl.style.right = `${Math.round(newRight)}px`;
+                dockEl.style.bottom = `${Math.round(newBottom)}px`;
             });
-        });
+
+            window.addEventListener('mouseup', () => {
+                if (!dockDragState || !dockEl) return;
+                dockDragState = null;
+                const rect = dockEl.getBoundingClientRect();
+                gmSetRaw(KEYS.DOCK_POS, {
+                    right: Math.round(window.innerWidth - rect.right),
+                    bottom: Math.round(window.innerHeight - rect.bottom),
+                });
+            });
+        }
     }
 
     function renderDockContents(busy = isExportRunning, statusText = '') {
@@ -6318,7 +7527,7 @@
         clearChildren(dockEl);
 
         // Drag Grip
-        const handle = el('span', { className: 'lue-drag-handle', title: 'Drag to reposition' }, [svgIcon('grip', 13)]);
+        const handle = el('span', { className: 'lue-drag-handle', title: t('dock_drag_tip') }, [svgIcon('grip', 13)]);
         attachDockDrag(handle);
         dockEl.appendChild(handle);
 
@@ -6327,7 +7536,7 @@
             spinIcon.classList.add('lue-spin');
             dockEl.appendChild(el('button', { className: 'lue-dock-primary', disabled: true }, [
                 spinIcon,
-                el('span', { text: 'Exporting...' }),
+                el('span', { text: t('dock_exporting') }),
             ]));
             if (statusText) {
                 dockEl.appendChild(el('span', { className: 'lue-dock-status', text: statusText }));
@@ -6339,15 +7548,15 @@
 
         if (isActiveEntity) {
             const labelMap = {
-                pdf: ctx.type === 'profile' ? 'Profile PDF' : 'Job PDF',
-                markdown: ctx.type === 'profile' ? 'Profile MD' : 'Job MD',
-                json: ctx.type === 'profile' ? 'Profile JSON' : 'Job JSON',
-                copy: ctx.type === 'profile' ? 'Copy Profile AI' : 'Copy Job AI',
+                pdf: ctx.type === 'profile' ? t('dock_profile_pdf') : t('dock_job_pdf'),
+                markdown: ctx.type === 'profile' ? t('dock_profile_md') : t('dock_job_md'),
+                json: ctx.type === 'profile' ? t('dock_profile_json') : t('dock_job_json'),
+                copy: ctx.type === 'profile' ? t('dock_profile_copy') : t('dock_job_copy'),
             };
             const primaryBtn = el('button', {
                 className: 'lue-dock-primary',
                 type: 'button',
-                title: `Primary export (${CONFIG.defaultAction.toUpperCase()}) · Capture Depth: ${CONFIG.captureDepth.toUpperCase()}`,
+                title: t('dock_primary_tip', { format: CONFIG.defaultAction.toUpperCase(), depth: CONFIG.captureDepth.toUpperCase() }),
                 onClick: (e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -6355,22 +7564,22 @@
                 },
             }, [
                 svgIcon(ctx.type === 'profile' ? 'user' : 'briefcase', 14),
-                el('span', { text: labelMap[CONFIG.defaultAction] || 'Export' }),
+                el('span', { text: labelMap[CONFIG.defaultAction] || t('dock_export_fallback') }),
             ]);
             dockEl.appendChild(primaryBtn);
 
             const quickFormats = [
-                { id: 'pdf', label: 'PDF', icon: 'fileText', title: 'Export Clean Vector PDF (Alt+Shift+P)' },
-                { id: 'markdown', label: 'MD', icon: 'markdown', title: 'Download AI-Ready Markdown (Alt+Shift+M)' },
-                { id: 'json', label: 'JSON', icon: 'code', title: 'Download Structured JSON v2 (Alt+Shift+J)' },
-                { id: 'copy', label: 'Copy AI', icon: 'copy', title: 'Copy AI-Ready Markdown to Clipboard (Alt+Shift+C)' },
+                { id: 'pdf', label: t('dock_chip_pdf'), icon: 'fileText', title: t('dock_chip_pdf_tip') },
+                { id: 'markdown', label: t('dock_chip_md'), icon: 'markdown', title: t('dock_chip_md_tip') },
+                { id: 'json', label: t('dock_chip_json'), icon: 'code', title: t('dock_chip_json_tip') },
+                { id: 'copy', label: t('dock_chip_copy'), icon: 'copy', title: t('dock_chip_copy_tip') },
             ].filter((f) => f.id !== CONFIG.defaultAction);
 
             for (const q of quickFormats) {
                 const chip = el('button', {
                     className: 'lue-dock-chip',
                     type: 'button',
-                    title: q.id === 'copy' ? `${q.title} · Right-click for AI Prompt Presets` : q.title,
+                    title: q.id === 'copy' ? `${q.title}${t('dock_chip_copy_rc_suffix')}` : q.title,
                     onClick: (e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -6392,7 +7601,7 @@
         const hubBtn = el('button', {
             className: 'lue-dock-chip',
             type: 'button',
-            title: 'Open Export Hub & AI Dossier Vault (Alt+L)',
+            title: t('dock_hub_tip'),
             onClick: (e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -6400,7 +7609,7 @@
             },
         }, [
             svgIcon('layers', 13),
-            el('span', { text: isActiveEntity ? 'Hub' : 'LUE Vault' }),
+            el('span', { text: isActiveEntity ? t('dock_hub') : t('dock_vault') }),
             VAULT.length > 0 ? el('span', { className: 'lue-dock-badge', text: String(VAULT.length) }) : null,
         ]);
         dockEl.appendChild(hubBtn);
@@ -6425,7 +7634,7 @@
             id: 'lue-prompt-menu',
             'data-theme': resolveIsDarkTheme() ? 'dark' : 'light',
         }, [
-            el('div', { className: 'lue-prompt-menu-head', text: 'Copy for AI with Prompt Preset' }),
+            el('div', { className: 'lue-prompt-menu-head', text: t('popover_copy_prompt_title') }),
             ...presets.map((pr) => el('button', {
                 className: 'lue-prompt-menu-item',
                 onClick: () => {
@@ -6433,7 +7642,7 @@
                     runLiveExport('copy', { promptPreset: pr.id });
                 },
             }, [
-                el('span', { text: pr.label }),
+                el('span', { text: pr.labelKey ? t(pr.labelKey) : pr.label }),
                 CONFIG.copyPromptPreset === pr.id ? svgIcon('check', 13) : null,
             ])),
         ]);
@@ -6495,36 +7704,36 @@
         hubBackdropEl.setAttribute('data-theme', resolveIsDarkTheme() ? 'dark' : 'light');
         clearChildren(hubBackdropEl);
 
-        const modal = el('div', { className: 'lue-hub-modal', role: 'dialog', 'aria-label': 'LinkedIn Ultimate Exporter Hub' });
+        const modal = el('div', { className: 'lue-hub-modal', role: 'dialog', 'aria-label': t('hub_aria_label') });
 
         // Header
         modal.appendChild(el('div', { className: 'lue-hub-header' }, [
             el('div', { className: 'lue-hub-title-wrap' }, [
                 el('div', { className: 'lue-hub-logo', text: 'in' }),
                 el('div', null, [
-                    el('h2', { className: 'lue-hub-title', text: 'LinkedIn Ultimate Exporter' }),
-                    el('div', { className: 'lue-hub-sub', text: `v${VERSION} · AI-Ready Profile & Job Intelligence Suite · 100% Local` }),
+                    el('h2', { className: 'lue-hub-title', text: t('hub_title') }),
+                    el('div', { className: 'lue-hub-sub', text: t('hub_subtitle', { version: VERSION }) }),
                 ]),
             ]),
-            el('button', { className: 'lue-icon-btn', title: 'Close (Esc)', onClick: closeHubModal }, [svgIcon('x', 16)]),
+            el('button', { className: 'lue-icon-btn', title: t('hub_close_tip'), onClick: closeHubModal }, [svgIcon('x', 16)]),
         ]));
 
         // Tabs
         const tabs = [
-            { id: 'studio', label: 'Export Studio', icon: 'sparkles' },
-            { id: 'vault', label: `Capture Vault (${VAULT.length})`, icon: 'archive' },
-            { id: 'settings', label: 'Settings', icon: 'sliders' },
-            { id: 'diagnostics', label: 'Diagnostics', icon: 'activity' },
+            { id: 'studio', label: t('tab_studio'), icon: 'sparkles' },
+            { id: 'vault', label: t('tab_vault', { count: VAULT.length }), icon: 'archive' },
+            { id: 'settings', label: t('tab_settings'), icon: 'sliders' },
+            { id: 'diagnostics', label: t('tab_diagnostics'), icon: 'activity' },
         ];
         const tabBar = el('div', { className: 'lue-tabs' });
-        for (const t of tabs) {
+        for (const tab of tabs) {
             tabBar.appendChild(el('button', {
-                className: activeHubTab === t.id ? 'lue-tab lue-active' : 'lue-tab',
+                className: activeHubTab === tab.id ? 'lue-tab lue-active' : 'lue-tab',
                 onClick: () => {
-                    activeHubTab = t.id;
+                    activeHubTab = tab.id;
                     renderHubModal();
                 },
-            }, [svgIcon(t.icon, 14), el('span', { text: t.label })]));
+            }, [svgIcon(tab.icon, 14), el('span', { text: tab.label })]));
         }
         modal.appendChild(tabBar);
 
@@ -6544,25 +7753,25 @@
 
         // Context Banner
         const ctxCard = el('div', { className: 'lue-section-card' }, [
-            el('div', { className: 'lue-section-heading', text: 'Active Page Detection' }),
+            el('div', { className: 'lue-section-heading', text: t('studio_page_heading') }),
             el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' } }, [
                 el('div', null, [
                     el('div', {
                         style: { fontSize: '14px', fontWeight: '700' },
                         text: ctx.type === 'profile'
-                            ? `Person Profile: /in/${ctx.vanity}`
-                            : (ctx.type === 'job' ? `Job Posting: #${ctx.jobId || 'Active Pane'}` : 'Non-Target LinkedIn Page'),
+                            ? t('studio_page_profile', { vanity: ctx.vanity })
+                            : (ctx.type === 'job' ? t('studio_page_job', { jobId: ctx.jobId || t('studio_page_job_active_pane') }) : t('studio_page_other')),
                     }),
                     el('div', {
                         className: 'lue-row-hint',
                         text: ctx.type === 'other'
-                            ? 'Navigate to any LinkedIn Profile (/in/...) or Job (/jobs/...) to run live capture, or use Capture Vault.'
-                            : `Frontend Stack: ${stack} · Capture Depth: ${CONFIG.captureDepth.toUpperCase()}`,
+                            ? t('studio_page_other_hint')
+                            : t('studio_page_active_hint', { stack, depth: CONFIG.captureDepth.toUpperCase() }),
                     }),
                 ]),
                 el('span', {
                     className: ctx.type === 'job' ? 'lue-pill lue-pill-job' : 'lue-pill',
-                    text: ctx.type === 'profile' ? 'PROFILE READY' : (ctx.type === 'job' ? 'JOB READY' : 'STANDBY'),
+                    text: ctx.type === 'profile' ? t('studio_pill_profile') : (ctx.type === 'job' ? t('studio_pill_job') : t('studio_pill_standby')),
                 }),
             ]),
         ]);
@@ -6570,11 +7779,11 @@
 
         // Quick Controls (Depth + AI Prompt Preset)
         const ctrlCard = el('div', { className: 'lue-section-card' }, [
-            el('div', { className: 'lue-section-heading', text: 'Capture & AI Prompt Configuration' }),
+            el('div', { className: 'lue-section-heading', text: t('studio_cfg_heading') }),
             el('div', { className: 'lue-row' }, [
                 el('div', null, [
-                    el('div', { className: 'lue-row-label', text: 'Capture Depth' }),
-                    el('div', { className: 'lue-row-hint', text: 'Deep mode scrolls lazy cards, expands hidden text, reads Contact Info, and enriches truncated skills/roles.' }),
+                    el('div', { className: 'lue-row-label', text: t('studio_depth_label') }),
+                    el('div', { className: 'lue-row-hint', text: t('studio_depth_hint') }),
                 ]),
                 (() => {
                     const sel = el('select', {
@@ -6584,16 +7793,16 @@
                             renderDockContents();
                         },
                     }, [
-                        el('option', { value: 'deep', text: 'Deep Full Hydration (Recommended)', selected: CONFIG.captureDepth === 'deep' }),
-                        el('option', { value: 'fast', text: 'Fast Current View (Zero Extra Requests)', selected: CONFIG.captureDepth === 'fast' }),
+                        el('option', { value: 'deep', text: t('studio_depth_deep'), selected: CONFIG.captureDepth === 'deep' }),
+                        el('option', { value: 'fast', text: t('studio_depth_fast'), selected: CONFIG.captureDepth === 'fast' }),
                     ]);
                     return sel;
                 })(),
             ]),
             el('div', { className: 'lue-row' }, [
                 el('div', null, [
-                    el('div', { className: 'lue-row-label', text: 'AI Analysis Prompt Header (Markdown & Copy)' }),
-                    el('div', { className: 'lue-row-hint', text: 'Prepend a tailored analysis prompt so ChatGPT / Claude / Gemini immediately runs deep synthesis.' }),
+                    el('div', { className: 'lue-row-label', text: t('studio_prompt_label') }),
+                    el('div', { className: 'lue-row-hint', text: t('studio_prompt_hint') }),
                 ]),
                 (() => {
                     const sel = el('select', {
@@ -6604,7 +7813,7 @@
                         if (preset.scope === 'dossier') continue;
                         sel.appendChild(el('option', {
                             value: preset.id,
-                            text: preset.label,
+                            text: preset.labelKey ? t(preset.labelKey) : preset.label,
                             selected: CONFIG.aiPromptPreset === preset.id,
                         }));
                     }
@@ -6619,26 +7828,26 @@
             {
                 id: 'pdf',
                 icon: 'fileText',
-                title: 'Clean Vector PDF',
-                desc: 'Single-column executive layout, selectable text, KPI analytics strip, zero orphan headings. (Alt+Shift+P)',
+                title: t('studio_fmt_pdf_title'),
+                desc: t('studio_fmt_pdf_desc'),
             },
             {
                 id: 'markdown',
                 icon: 'markdown',
-                title: 'AI Markdown (.md)',
-                desc: 'YAML frontmatter, tenure & promotion metrics, skill evidence matrix, verbatim prose. (Alt+Shift+M)',
+                title: t('studio_fmt_md_title'),
+                desc: t('studio_fmt_md_desc'),
             },
             {
                 id: 'json',
                 icon: 'code',
-                title: 'Typed JSON (.json)',
-                desc: 'Deterministic Schema v2 with ISO dates, analytics, completeness audit, RAG-ready. (Alt+Shift+J)',
+                title: t('studio_fmt_json_title'),
+                desc: t('studio_fmt_json_desc'),
             },
             {
                 id: 'copy',
                 icon: 'copy',
-                title: '1-Click Copy for AI',
-                desc: 'Copies full AI Markdown (+ selected prompt preset) directly to clipboard with token count. (Alt+Shift+C)',
+                title: t('studio_fmt_copy_title'),
+                desc: t('studio_fmt_copy_desc'),
             },
         ];
 
@@ -6659,17 +7868,23 @@
             ]));
         }
         body.appendChild(el('div', { className: 'lue-section-card' }, [
-            el('div', { className: 'lue-section-heading', text: 'One-Click Export Engines' }),
+            el('div', { className: 'lue-section-heading', text: t('studio_engines_heading') }),
             grid,
         ]));
 
         // Last capture snapshot
         if (lastExportTelemetry) {
             body.appendChild(el('div', { className: 'lue-section-card' }, [
-                el('div', { className: 'lue-section-heading', text: 'Last Capture Summary' }),
+                el('div', { className: 'lue-section-heading', text: t('studio_last_heading') }),
                 el('div', {
                     className: 'lue-row-hint',
-                    text: `${lastExportTelemetry.entityLabel} · Format: ${lastExportTelemetry.format.toUpperCase()} · ${lastExportTelemetry.chars.toLocaleString()} chars (~${lastExportTelemetry.tokens.toLocaleString()} tokens) · Completed in ${lastExportTelemetry.elapsedMs}ms`,
+                    text: t('studio_last_summary', {
+                        label: lastExportTelemetry.entityLabel,
+                        format: lastExportTelemetry.format.toUpperCase(),
+                        chars: lastExportTelemetry.chars.toLocaleString(),
+                        tokens: lastExportTelemetry.tokens.toLocaleString(),
+                        ms: lastExportTelemetry.elapsedMs,
+                    }),
                 }),
             ]));
         }
@@ -6684,20 +7899,20 @@
             body.appendChild(el('div', { className: 'lue-dossier-bar' }, [
                 el('div', {
                     style: { fontSize: '12.5px', fontWeight: '700' },
-                    text: `Selected ${selectedRecords.length} record(s) (${jobsCnt} Job · ${profCnt} Profile) — Bundle into 1 Unified AI Dossier:`,
+                    text: t('vault_dossier_summary', { total: selectedRecords.length, jobs: jobsCnt, profiles: profCnt }),
                 }),
                 el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-                    el('button', { className: 'lue-btn lue-btn-primary', onClick: () => exportBundledDossier(selectedRecords, 'copy') }, [svgIcon('copy', 13), 'Copy Dossier']),
-                    el('button', { className: 'lue-btn', onClick: () => exportBundledDossier(selectedRecords, 'markdown') }, [svgIcon('markdown', 13), 'Dossier MD']),
-                    el('button', { className: 'lue-btn', onClick: () => exportBundledDossier(selectedRecords, 'pdf') }, [svgIcon('fileText', 13), 'Dossier PDF']),
-                    el('button', { className: 'lue-btn', onClick: () => exportBundledDossier(selectedRecords, 'json') }, [svgIcon('code', 13), 'Dossier JSON']),
+                    el('button', { className: 'lue-btn lue-btn-primary', onClick: () => exportBundledDossier(selectedRecords, 'copy') }, [svgIcon('copy', 13), t('vault_dossier_copy')]),
+                    el('button', { className: 'lue-btn', onClick: () => exportBundledDossier(selectedRecords, 'markdown') }, [svgIcon('markdown', 13), t('vault_dossier_md')]),
+                    el('button', { className: 'lue-btn', onClick: () => exportBundledDossier(selectedRecords, 'pdf') }, [svgIcon('fileText', 13), t('vault_dossier_pdf')]),
+                    el('button', { className: 'lue-btn', onClick: () => exportBundledDossier(selectedRecords, 'json') }, [svgIcon('code', 13), t('vault_dossier_json')]),
                     el('button', {
                         className: 'lue-btn',
                         onClick: () => {
                             vaultSelectedIds.clear();
                             renderHubModal();
                         },
-                    }, ['Clear']),
+                    }, [t('vault_clear')]),
                 ]),
             ]));
         }
@@ -6707,7 +7922,7 @@
             el('input', {
                 className: 'lue-input',
                 type: 'text',
-                placeholder: 'Search profiles, jobs, companies, skills...',
+                placeholder: t('vault_search_placeholder'),
                 value: vaultSearchQuery,
                 style: { flex: '1', minWidth: '180px' },
                 onInput: (e) => {
@@ -6722,32 +7937,32 @@
                     renderHubModal();
                 },
             }, [
-                el('option', { value: 'all', text: `All (${VAULT.length})`, selected: vaultFilterType === 'all' }),
-                el('option', { value: 'profile', text: `Profiles (${VAULT.filter((x) => x.entityType === 'profile').length})`, selected: vaultFilterType === 'profile' }),
-                el('option', { value: 'job', text: `Jobs (${VAULT.filter((x) => x.entityType === 'job').length})`, selected: vaultFilterType === 'job' }),
+                el('option', { value: 'all', text: t('vault_filter_all', { count: VAULT.length }), selected: vaultFilterType === 'all' }),
+                el('option', { value: 'profile', text: t('vault_filter_profiles', { count: VAULT.filter((x) => x.entityType === 'profile').length }), selected: vaultFilterType === 'profile' }),
+                el('option', { value: 'job', text: t('vault_filter_jobs', { count: VAULT.filter((x) => x.entityType === 'job').length }), selected: vaultFilterType === 'job' }),
             ]),
             el('button', {
                 className: 'lue-btn',
-                title: 'Export Vault summary table as CSV for Excel/Sheets',
+                title: t('vault_btn_csv_tip'),
                 onClick: () => {
-                    if (VAULT.length === 0) return showToast('Vault is empty.', 'warn', 2400);
+                    if (VAULT.length === 0) return showToast(t('toast_vault_empty'), 'warn', 2400);
                     const csv = exportVaultToCsv(VAULT);
                     downloadTextFile(`LinkedIn-Vault-Summary-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
-                    showToast(`Exported ${VAULT.length} Vault records to CSV.`, 'success', 3200);
+                    showToast(t('toast_vault_csv_exported', { count: VAULT.length }), 'success', 3200);
                 },
-            }, [svgIcon('download', 13), 'CSV']),
+            }, [svgIcon('download', 13), t('vault_btn_csv')]),
             el('button', {
                 className: 'lue-btn',
-                title: 'Export full Vault JSON backup',
+                title: t('vault_btn_backup_tip'),
                 onClick: () => {
                     const backup = JSON.stringify({ version: VERSION, exportedAt: new Date().toISOString(), vault: VAULT }, null, 2);
                     downloadTextFile(`LinkedIn-Vault-Backup-${new Date().toISOString().slice(0, 10)}.json`, backup, 'application/json;charset=utf-8');
-                    showToast(`Backed up ${VAULT.length} records to JSON.`, 'success', 3200);
+                    showToast(t('toast_vault_backup_saved', { count: VAULT.length }), 'success', 3200);
                 },
-            }, [svgIcon('download', 13), 'Backup']),
+            }, [svgIcon('download', 13), t('vault_btn_backup')]),
             el('button', {
                 className: 'lue-btn',
-                title: 'Import Vault JSON backup',
+                title: t('vault_btn_import_tip'),
                 onClick: () => {
                     const input = document.createElement('input');
                     input.type = 'file';
@@ -6760,7 +7975,7 @@
                             try {
                                 const parsed = JSON.parse(String(reader.result || '{}'));
                                 const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.vault) ? parsed.vault : parsed.records);
-                                if (!Array.isArray(incoming)) throw new Error('Invalid backup format.');
+                                if (!Array.isArray(incoming)) throw new Error(t('err_invalid_backup'));
                                 let added = 0;
                                 for (const item of incoming) {
                                     if (item && item.id && item.entityType) {
@@ -6770,16 +7985,16 @@
                                 }
                                 renderHubModal();
                                 renderDockContents();
-                                showToast(`Imported ${added} Vault record(s).`, 'success', 3400);
+                                showToast(t('toast_vault_imported', { count: added }), 'success', 3400);
                             } catch (err) {
-                                showToast(`Import failed: ${err.message}`, 'error', 4200);
+                                showToast(t('toast_vault_import_failed', { error: err.message }), 'error', 4200);
                             }
                         };
                         reader.readAsText(file);
                     };
                     input.click();
                 },
-            }, [svgIcon('upload', 13), 'Import']),
+            }, [svgIcon('upload', 13), t('vault_btn_import')]),
         ]);
         body.appendChild(toolbar);
 
@@ -6796,18 +8011,18 @@
 
         if (filtered.length === 0) {
             body.appendChild(el('div', { className: 'lue-section-card', style: { textAlign: 'center', padding: '28px 16px' } }, [
-                el('div', { style: { fontWeight: '700', marginBottom: '6px' }, text: VAULT.length === 0 ? 'Your Local Capture Vault is empty' : 'No matching records found' }),
-                el('div', { className: 'lue-row-hint', text: 'Every Profile or Job you export is automatically archived here so you can re-export anytime or combine 1 Job + multiple Interviewers into a single AI Dossier.' }),
+                el('div', { style: { fontWeight: '700', marginBottom: '6px' }, text: VAULT.length === 0 ? t('vault_empty_title') : t('vault_no_match_title') }),
+                el('div', { className: 'lue-row-hint', text: t('vault_empty_hint') }),
             ]));
             return;
         }
 
         for (const r of filtered) {
             const isJob = r.entityType === 'job';
-            const titleText = isJob ? `${r.job?.title || 'Job'} — ${r.job?.company || ''}` : (r.profile?.fullName || 'Profile');
+            const titleText = isJob ? `${r.job?.title || t('vault_default_job')} — ${r.job?.company || ''}` : (r.profile?.fullName || t('vault_default_profile'));
             const subText = isJob
                 ? [r.job?.location, r.job?.workplaceType, r.analytics?.salaryDetected !== 'Not disclosed' ? r.analytics?.salaryDetected : '', (r.capturedAt || '').slice(0, 10)].filter(Boolean).join(' · ')
-                : [r.profile?.headline, r.analytics ? `${r.analytics.netExperienceYears} yrs · ${r.analytics.totalSkills} skills` : '', (r.capturedAt || '').slice(0, 10)].filter(Boolean).join(' · ');
+                : [r.profile?.headline, r.analytics ? t('vault_profile_stats', { years: r.analytics.netExperienceYears, skills: r.analytics.totalSkills }) : '', (r.capturedAt || '').slice(0, 10)].filter(Boolean).join(' · ');
 
             const cb = el('input', {
                 type: 'checkbox',
@@ -6821,7 +8036,7 @@
 
             const itemRow = el('div', { className: 'lue-vault-item' }, [
                 cb,
-                el('span', { className: isJob ? 'lue-pill lue-pill-job' : 'lue-pill', text: isJob ? 'JOB' : 'PROFILE' }),
+                el('span', { className: isJob ? 'lue-pill lue-pill-job' : 'lue-pill', text: isJob ? t('vault_pill_job') : t('vault_pill_profile') }),
                 el('div', { style: { flex: '1', minWidth: '0' } }, [
                     el('div', { style: { fontWeight: '700', fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, text: titleText }),
                     el('div', { className: 'lue-row-hint', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, text: subText }),
@@ -6829,33 +8044,33 @@
                 el('div', { style: { display: 'flex', gap: '4px', flexShrink: '0' } }, [
                     el('button', {
                         className: 'lue-btn',
-                        title: 'Copy AI Markdown',
+                        title: t('vault_act_copy_ai_tip'),
                         onClick: async () => {
                             const res = await deliverRecord(r, 'copy');
-                            showToast(`Copied ${titleText} (~${res.tokens.toLocaleString()} tokens)`, 'success', 3400);
+                            showToast(t('toast_vault_item_copied', { title: titleText, tokens: res.tokens.toLocaleString() }), 'success', 3400);
                         },
-                    }, [svgIcon('copy', 12), 'AI']),
+                    }, [svgIcon('copy', 12), t('vault_act_copy_ai_label')]),
                     el('button', {
                         className: 'lue-btn',
-                        title: 'Download Markdown',
+                        title: t('vault_act_md_tip'),
                         onClick: async () => {
                             const res = await deliverRecord(r, 'markdown');
-                            showToast(`Downloaded ${res.filename}`, 'success', 3000);
+                            showToast(t('toast_vault_item_downloaded', { filename: res.filename }), 'success', 3000);
                         },
-                    }, ['MD']),
+                    }, [t('dock_chip_md')]),
                     el('button', {
                         className: 'lue-btn',
-                        title: 'Export Clean Vector PDF',
+                        title: t('vault_act_pdf_tip'),
                         onClick: () => deliverRecord(r, 'pdf'),
-                    }, ['PDF']),
+                    }, [t('dock_chip_pdf')]),
                     el('button', {
                         className: 'lue-btn',
-                        title: 'Download JSON',
+                        title: t('vault_act_json_tip'),
                         onClick: () => deliverRecord(r, 'json'),
-                    }, ['JSON']),
+                    }, [t('dock_chip_json')]),
                     el('button', {
                         className: 'lue-icon-btn lue-btn-danger',
-                        title: 'Remove from Vault',
+                        title: t('vault_act_remove_tip'),
                         onClick: () => {
                             vaultSelectedIds.delete(r.id);
                             removeVaultRecords([r.id]);
@@ -6900,73 +8115,103 @@
             }, options.map(([val, text]) => el('option', { value: val, text, selected: CONFIG[key] === val }))),
         ]);
 
-        body.appendChild(el('div', { className: 'lue-section-card' }, [
-            el('div', { className: 'lue-section-heading', text: 'Deep Capture Engine' }),
-            makeSelectRow('defaultAction', 'Primary Dock Button Action', 'Action triggered when clicking the main blue pill.', [
-                ['pdf', 'Clean Vector PDF'],
-                ['markdown', 'AI-Ready Markdown (.md)'],
-                ['json', 'Structured JSON (.json)'],
-                ['copy', '1-Click Copy for AI'],
-            ]),
-            makeToggleRow('autoScrollHydrate', 'Progressive Lazy-Load Hydration', 'Smoothly scrolls profile pages to hydrate lazy cards and restores your exact scroll position.'),
-            makeToggleRow('captureContactInfo', 'Harvest Contact Info Overlay', 'Stealthily reads email, websites, phone, X/Twitter, and connected date from the Contact Info modal.'),
-            makeToggleRow('enrichTruncatedSections', 'Enrich Truncated Sections (Voyager + Details)', 'Paced, rate-limit-guarded enrichment when LinkedIn hides skills, roles, or certifications behind "Show all".'),
-            makeToggleRow('includeActivity', 'Include Recent Activity Posts', 'Captures visible recent posts/activity excerpts on profiles.'),
-            makeToggleRow('includeInterests', 'Include Interests Section', 'Captures followed Top Voices, companies, and groups.'),
-            makeToggleRow('includeCompanyAbout', 'Include "About the Company" on Jobs', 'Appends company overview, industry, and headcount to Job exports.'),
-        ]));
+        const activeLangLabel = resolveUiLocale() === 'zh' ? t('lang_zh') : t('lang_en');
+        const langSeg = el('div', { className: 'lue-seg', role: 'group', 'aria-label': t('lang_label') }, [
+            { val: 'auto', text: t('lang_auto') },
+            { val: 'en', text: t('lang_en') },
+            { val: 'zh', text: t('lang_zh') },
+        ].map((opt) => el('button', {
+            type: 'button',
+            className: CONFIG.uiLang === opt.val ? 'lue-seg-btn lue-active' : 'lue-seg-btn',
+            text: opt.text,
+            onClick: () => {
+                saveConfig({ uiLang: opt.val });
+                lastResolvedLocale = resolveUiLocale();
+                registerMenuCommands();
+                uiRefreshAll();
+            },
+        })));
 
         body.appendChild(el('div', { className: 'lue-section-card' }, [
-            el('div', { className: 'lue-section-heading', text: 'AI Intelligence & Output Formatting' }),
-            makeToggleRow('includeAnalytics', 'Include Career & Job Intelligence Analytics', 'Computes deduplicated net experience, promotions, career gaps, verified skill matrix, and role tool signals.'),
-            makeToggleRow('includeCompletenessAudit', 'Include Data Completeness Audit', 'Reports exact per-section capture counts so AI never hallucinates about missing profile sections.'),
-            makeToggleRow('includeYamlFrontmatter', 'Include YAML Frontmatter in Markdown', 'Obsidian / Notion / LLM-friendly YAML metadata block at the top of .md exports.'),
-            makeSelectRow('pdfPaperSize', 'PDF Paper Size', 'Page geometry for clean vector PDF output.', [
-                ['A4', 'A4 (210 x 297 mm — Global / EU)'],
-                ['Letter', 'US Letter (8.5 x 11 in)'],
-            ]),
-            makeSelectRow('pdfDensity', 'PDF Typography Density', 'Adjust font scale and spacing for executive readability.', [
-                ['executive', 'Executive Balanced (Recommended)'],
-                ['compact', 'Compact High-Density'],
-                ['spacious', 'Spacious Editorial'],
-            ]),
-            makeSelectRow('filenamePattern', 'Filename Naming Convention', 'Controls generated PDF / MD / JSON filenames.', [
-                ['typed', 'Profile - Name - Role (YYYY-MM-DD)'],
-                ['classic', 'Company - Title (YYYY-MM-DD)'],
-                ['date_first', 'YYYY-MM-DD - Type - Name'],
-            ]),
-        ]));
-
-        body.appendChild(el('div', { className: 'lue-section-card' }, [
-            el('div', { className: 'lue-section-heading', text: 'Interface, Vault & Hotkeys' }),
-            makeSelectRow('theme', 'UI Theme', 'Automatically syncs with LinkedIn Light / Dark mode.', [
-                ['auto', 'Auto (Match LinkedIn)'],
-                ['light', 'Light'],
-                ['dark', 'Dark'],
-            ]),
-            makeSelectRow('dockVisibility', 'Floating Dock Visibility', 'Control when the bottom-right dock appears.', [
-                ['smart', 'Smart (Full on Profile/Job, Compact Vault elsewhere)'],
-                ['focused', 'Focused (Profile & Job pages only)'],
-                ['always', 'Always Visible'],
-                ['hidden', 'Hidden (Alt+L or Tampermonkey Menu only)'],
-            ]),
-            makeToggleRow('autoSaveVault', 'Auto-Save Exports to Local Vault', 'Keeps a searchable local copy of every export for instant re-export and multi-dossier bundling.'),
-            makeToggleRow('enableHotkeys', 'Enable Keyboard Shortcuts', 'Alt+Shift+P (PDF) · Alt+Shift+M (MD) · Alt+Shift+J (JSON) · Alt+Shift+C (Copy AI) · Alt+L (Hub).'),
-            makeToggleRow('showTokenEstimate', 'Show Estimated LLM Token Count in Toasts', 'Displays approximate token count on every export and copy.'),
+            el('div', { className: 'lue-section-heading', text: t('settings_sec_interface') }),
             el('div', { className: 'lue-row' }, [
                 el('div', null, [
-                    el('div', { className: 'lue-row-label', text: 'Reset All Preferences' }),
-                    el('div', { className: 'lue-row-hint', text: 'Restores default settings (preserves your Capture Vault records).' }),
+                    el('div', { className: 'lue-row-label', text: t('lang_label') }),
+                    el('div', { className: 'lue-row-hint', text: t('lang_hint', { active: activeLangLabel }) }),
+                ]),
+                langSeg,
+            ]),
+            makeSelectRow('theme', t('settings_theme_label'), t('settings_theme_hint'), [
+                ['auto', t('settings_theme_auto')],
+                ['light', t('settings_theme_light')],
+                ['dark', t('settings_theme_dark')],
+            ]),
+            makeSelectRow('dockVisibility', t('settings_dock_label'), t('settings_dock_hint'), [
+                ['smart', t('settings_dock_smart')],
+                ['focused', t('settings_dock_focused')],
+                ['always', t('settings_dock_always')],
+                ['hidden', t('settings_dock_hidden')],
+            ]),
+        ]));
+
+        body.appendChild(el('div', { className: 'lue-section-card' }, [
+            el('div', { className: 'lue-section-heading', text: t('settings_sec_capture') }),
+            makeSelectRow('defaultAction', t('settings_default_action_label'), t('settings_default_action_hint'), [
+                ['pdf', t('settings_action_pdf')],
+                ['markdown', t('settings_action_md')],
+                ['json', t('settings_action_json')],
+                ['copy', t('settings_action_copy')],
+            ]),
+            makeToggleRow('autoScrollHydrate', t('settings_hydrate_label'), t('settings_hydrate_hint')),
+            makeToggleRow('captureContactInfo', t('settings_contact_label'), t('settings_contact_hint')),
+            makeToggleRow('enrichTruncatedSections', t('settings_enrich_label'), t('settings_enrich_hint')),
+            makeToggleRow('includeActivity', t('settings_activity_label'), t('settings_activity_hint')),
+            makeToggleRow('includeInterests', t('settings_interests_label'), t('settings_interests_hint')),
+            makeToggleRow('includeCompanyAbout', t('settings_company_about_label'), t('settings_company_about_hint')),
+        ]));
+
+        body.appendChild(el('div', { className: 'lue-section-card' }, [
+            el('div', { className: 'lue-section-heading', text: t('settings_sec_ai') }),
+            makeToggleRow('includeAnalytics', t('settings_analytics_label'), t('settings_analytics_hint')),
+            makeToggleRow('includeCompletenessAudit', t('settings_audit_label'), t('settings_audit_hint')),
+            makeToggleRow('includeYamlFrontmatter', t('settings_yaml_label'), t('settings_yaml_hint')),
+            makeSelectRow('pdfPaperSize', t('settings_paper_label'), t('settings_paper_hint'), [
+                ['A4', t('settings_paper_a4')],
+                ['Letter', t('settings_paper_letter')],
+            ]),
+            makeSelectRow('pdfDensity', t('settings_density_label'), t('settings_density_hint'), [
+                ['executive', t('settings_density_exec')],
+                ['compact', t('settings_density_compact')],
+                ['spacious', t('settings_density_spacious')],
+            ]),
+            makeSelectRow('filenamePattern', t('settings_filename_label'), t('settings_filename_hint'), [
+                ['typed', t('settings_filename_typed')],
+                ['classic', t('settings_filename_classic')],
+                ['date_first', t('settings_filename_date')],
+            ]),
+        ]));
+
+        body.appendChild(el('div', { className: 'lue-section-card' }, [
+            el('div', { className: 'lue-section-heading', text: t('settings_sec_vault') }),
+            makeToggleRow('autoSaveVault', t('settings_autosave_label'), t('settings_autosave_hint')),
+            makeToggleRow('enableHotkeys', t('settings_hotkeys_label'), t('settings_hotkeys_hint')),
+            makeToggleRow('showTokenEstimate', t('settings_tokens_label'), t('settings_tokens_hint')),
+            el('div', { className: 'lue-row' }, [
+                el('div', null, [
+                    el('div', { className: 'lue-row-label', text: t('settings_reset_label') }),
+                    el('div', { className: 'lue-row-hint', text: t('settings_reset_hint') }),
                 ]),
                 el('button', {
                     className: 'lue-btn lue-btn-danger',
                     onClick: () => {
                         CONFIG = sanitizeConfig(DEFAULT_CONFIG);
                         gmSetRaw(KEYS.CONFIG, CONFIG);
+                        lastResolvedLocale = resolveUiLocale();
+                        registerMenuCommands();
                         uiRefreshAll();
-                        showToast('Settings restored to defaults.', 'info', 2800);
+                        showToast(t('toast_settings_reset'), 'info', 2800);
                     },
-                }, ['Reset Defaults']),
+                }, [t('settings_reset_btn')]),
             ]),
         ]));
     }
@@ -6977,6 +8222,8 @@
         const diagObj = {
             version: VERSION,
             schemaVersion: SCHEMA_VERSION,
+            uiLangPref: CONFIG.uiLang,
+            uiLocaleResolved: resolveUiLocale(),
             pageContext: ctx,
             detectedStack: detectLinkedInStack(document),
             themeResolved: resolveIsDarkTheme() ? 'dark' : 'light',
@@ -7004,23 +8251,23 @@
 
         body.appendChild(el('div', { className: 'lue-section-card' }, [
             el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' } }, [
-                el('div', { className: 'lue-section-heading', style: { margin: '0' }, text: 'Live Engine Diagnostics' }),
+                el('div', { className: 'lue-section-heading', style: { margin: '0' }, text: t('diag_heading') }),
                 el('div', { style: { display: 'flex', gap: '6px' } }, [
                     el('button', {
                         className: 'lue-btn',
                         onClick: () => {
                             scanEmbeddedStores(document, location.href);
                             renderHubModal();
-                            showToast('Re-scanned embedded SSR stores.', 'info', 2400);
+                            showToast(t('toast_ssr_rescanned'), 'info', 2400);
                         },
-                    }, [svgIcon('refresh', 13), 'Re-scan SSR']),
+                    }, [svgIcon('refresh', 13), t('diag_rescan_btn')]),
                     el('button', {
                         className: 'lue-btn lue-btn-primary',
                         onClick: async () => {
                             await copyTextToClipboard(diagJson);
-                            showToast('Diagnostic snapshot copied to clipboard.', 'success', 2800);
+                            showToast(t('toast_diag_copied'), 'success', 2800);
                         },
-                    }, [svgIcon('copy', 13), 'Copy Diagnostics']),
+                    }, [svgIcon('copy', 13), t('diag_copy_btn')]),
                 ]),
             ]),
             el('pre', { className: 'lue-diag-pre', text: diagJson }),
@@ -7111,13 +8358,32 @@
         });
     }
 
+    let registeredMenuIds = [];
+    let lastResolvedLocale = resolveUiLocale();
+
     function registerMenuCommands() {
         if (IS_TEST_ENV || typeof GM_registerMenuCommand !== 'function') return;
-        GM_registerMenuCommand('Export Current Page as Clean PDF (Alt+Shift+P)', () => runLiveExport('pdf'));
-        GM_registerMenuCommand('Download AI-Ready Markdown (Alt+Shift+M)', () => runLiveExport('markdown'));
-        GM_registerMenuCommand('Download Structured JSON (Alt+Shift+J)', () => runLiveExport('json'));
-        GM_registerMenuCommand('Copy AI-Ready Markdown (Alt+Shift+C)', () => runLiveExport('copy'));
-        GM_registerMenuCommand('Open Export Hub & AI Dossier Vault (Alt+L)', () => openHubModal('studio'));
+        if (typeof GM_unregisterMenuCommand === 'function' && registeredMenuIds.length > 0) {
+            for (const id of registeredMenuIds) {
+                try { GM_unregisterMenuCommand(id); } catch (_) {}
+            }
+            registeredMenuIds = [];
+        } else if (typeof GM_unregisterMenuCommand !== 'function' && registeredMenuIds.length > 0) {
+            return;
+        }
+        try {
+            const cmds = [
+                [t('menu_export_pdf'), () => runLiveExport('pdf')],
+                [t('menu_export_md'), () => runLiveExport('markdown')],
+                [t('menu_export_json'), () => runLiveExport('json')],
+                [t('menu_copy_ai'), () => runLiveExport('copy')],
+                [t('menu_open_hub'), () => openHubModal('studio')],
+            ];
+            for (const [label, fn] of cmds) {
+                const id = GM_registerMenuCommand(label, fn);
+                registeredMenuIds.push(id !== undefined ? id : label);
+            }
+        } catch (_) {}
     }
 
     // Boot passive sniffer immediately at document-start
@@ -7126,6 +8392,13 @@
     if (!IS_TEST_ENV) {
         registerMenuCommands();
         installKeyboardShortcuts();
+        window.addEventListener('languagechange', () => {
+            if (CONFIG.uiLang === 'auto' && resolveUiLocale() !== lastResolvedLocale) {
+                lastResolvedLocale = resolveUiLocale();
+                registerMenuCommands();
+                uiRefreshAll();
+            }
+        });
         const bootUi = () => {
             scanEmbeddedStores(document, location.href);
             ensureDockMounted();
@@ -7144,6 +8417,11 @@
             VERSION,
             SCHEMA_VERSION,
             DEFAULT_CONFIG,
+            VALID_UI_LANGS,
+            I18N,
+            detectSystemLocale,
+            resolveUiLocale,
+            t,
             AI_PROMPT_PRESETS,
             VOYAGER_STORE,
             getPageContext,

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.1.0 (2026-12-27)
+- **Unified EN/ZH Bilingual Interface (System Default)**:
+  - Added a complete English & Simplified Chinese (`I18N`) engine with `uiLang: 'auto'` defaulting to the OS/browser preferred language (`navigator.languages` / `navigator.language`, ignoring LinkedIn's page `lang`) and reactive `languagechange` updates.
+  - Added an in-Hub **Interface Language** segmented switcher (`Auto` / `English` / `简体中文`) inside **Settings**, live-refreshing the Floating Dock, 4-Tab Export Hub (preserving open state & active tab), AI Prompt Preset popover & headers, Live Toasts, diagnostics, and cross-tab sessions via `GM_addValueChangeListener`.
+  - Added localized userscript metadata (`@name:zh-CN`, `@name:zh`, `@description:zh-CN`, `@description:zh`) and `@grant GM_unregisterMenuCommand` for live Tampermonkey menu re-registration on language switches.
+  - Preserved `SCHEMA_VERSION = '2.0.0'` JSON schema keys, YAML frontmatter keys, 10-language LinkedIn DOM scrapers, passive Voyager URN sniffer, anti-navigation click firewall, and 100% pure-DOM CSP/TrustedTypes safety.
+
 ## v2.0.1 (2026-12-20)
 - **Critical Anti-Navigation Click Firewall Fix**: Eliminated a bug where clicking Export on certain Job Postings or Profiles could accidentally click an expander nested inside a Company Updates / Activity card (or `.jobs-company__footer-button`) and navigate the page to a company's posts feed before export completed.
   - **Strict Safe-Expander Whitelist (`isSafeInlineExpander`)**: Never clicks `<a>`, descendants of `a[href]` / `[role="link"]` / `<article>` / `[role="article"]`, dropdown triggers (`aria-haspopup`), `.jobs-company__footer-button`, or anything inside Activity / Feed / Company Updates / Featured cards.
