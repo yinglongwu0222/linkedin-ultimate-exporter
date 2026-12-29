@@ -3,7 +3,7 @@
 // @name:zh-CN   领英终极导出器 — AI 级个人档案与职位情报套件
 // @name:zh      领英终极导出器 — AI 级个人档案与职位情报套件
 // @namespace    https://github.com/yinglongwu0222/linkedin-ultimate-exporter
-// @version      2.1.1
+// @version      2.2.0
 // @description  Production-grade AI-ready exporter for LinkedIn Profiles & Job Postings: Dual-Stack Classic PVS + Modern SDUI/Flagship-Web + Passive Voyager/GraphQL/SSR JSON fusion, progressive lazy hydration, stealth Contact Info harvester, deterministic Career Intelligence Analytics (deduplicated tenure, promotion detection, career gaps, skill evidence matrix), Hiring Team & Compensation extraction, 4 output engines (Clean Single-Column Vector PDF, YAML-Frontmatter AI Markdown, Typed JSON Schema v2, 1-Click Copy for AI with Prompt Presets), Local Capture Vault with Multi-Entity AI Dossier Bundler (Job + Interviewers), EN/ZH bilingual UI following LinkedIn's page language (system fallback) with content-language-matched exports, adaptive Light/Dark UI, hotkeys, and 100% pure DOM zero-innerHTML CSP/TrustedTypes safety.
 // @description:zh-CN  专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、优先跟随领英页面语言（回退系统默认）的中英双语界面与按正文语言自动匹配的导出模板、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
 // @description:zh     专业级领英个人档案与职位 AI 情报导出套件：融合经典 PVS 与新版 SDUI/Flagship-Web 双栈 DOM 解析及只读 Voyager/GraphQL/SSR JSON 嗅探，支持渐进式懒加载水合、静默联系方式采集、本地确定性职业情报分析（去重净工龄、内部晋升轨迹、职业空窗、技能佐证矩阵）、招聘团队与薪资提取、四大输出引擎（极简矢量 PDF、YAML 前置 AI Markdown、强类型 JSON Schema v2、一键带提示词预设复制到 AI）、本地档案库与多实体 AI 情报合集打包（职位+面试官）、优先跟随领英页面语言（回退系统默认）的中英双语界面与按正文语言自动匹配的导出模板、自适应深浅色主题、快捷键与零 innerHTML 纯 DOM 安全架构。
@@ -26,7 +26,10 @@
 // @grant        GM_addValueChangeListener
 // @grant        GM_addStyle
 // @grant        GM_setClipboard
+// @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
 // @grant        unsafeWindow
+// @connect      raw.githubusercontent.com
 // ==/UserScript==
 
 (function () {
@@ -50,8 +53,10 @@
      * 0. Global Constants, Defaults, Taxonomies & Zero-innerHTML DOM/SVG Engine
      * ========================================================================= */
 
-    const VERSION = '2.1.1';
+    const VERSION = '2.2.0';
     const SCHEMA_VERSION = '2.0.0';
+    const UPDATE_SCRIPT_URL = 'https://raw.githubusercontent.com/yinglongwu0222/linkedin-ultimate-exporter/main/linkedin-ultimate-exporter.user.js';
+    const UPDATE_HOMEPAGE_URL = 'https://github.com/yinglongwu0222/linkedin-ultimate-exporter';
     const STORAGE_MISSING = '__LUE_MISSING_SENTINEL__';
     const TAB_ID = `lue_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
@@ -848,6 +853,13 @@
             menu_export_json: 'Download Structured JSON (Alt+Shift+J)',
             menu_copy_ai: 'Copy AI-Ready Markdown (Alt+Shift+C)',
             menu_open_hub: 'Open Export Hub & AI Dossier Vault (Alt+L)',
+            menu_check_updates: '🔄 Check for Updates',
+            update_checking: 'Checking GitHub for updates...',
+            update_up_to_date: 'Already up to date (v{ver})',
+            update_available_toast: 'New version v{latest} available (current v{current})',
+            update_confirm_install: 'New version v{latest} is available (current: v{current}).\n\nOpen GitHub script URL to update now?',
+            update_failed: 'Update check failed (network error or timeout)',
+            update_unsupported_confirm: 'Your userscript manager does not support online update checks.\n\nOpen GitHub repository to check manually?',
 
             // Markdown & Vector PDF Document Chrome
             doc_verified_badge: '[Verified]',
@@ -1361,6 +1373,13 @@
             menu_export_json: '下载结构化 JSON (Alt+Shift+J)',
             menu_copy_ai: '一键复制 AI Markdown (Alt+Shift+C)',
             menu_open_hub: '打开导出中心与 AI 档案库 (Alt+L)',
+            menu_check_updates: '🔄 检查更新',
+            update_checking: '正在检查 GitHub 最新版本…',
+            update_up_to_date: '当前已是最新版本（v{ver}）',
+            update_available_toast: '发现新版本 v{latest}（当前 v{current}）',
+            update_confirm_install: '发现新版本 v{latest}（当前版本 v{current}）。\n\n是否立即打开 GitHub 脚本链接更新？',
+            update_failed: '检查更新失败（网络异常或超时）',
+            update_unsupported_confirm: '当前脚本管理器不支持在线检查更新。\n\n是否打开 GitHub 仓库手动查看？',
 
             // Markdown & Vector PDF Document Chrome
             doc_verified_badge: '[已认证]',
@@ -8537,12 +8556,98 @@
                 [t('menu_export_json'), () => runLiveExport('json')],
                 [t('menu_copy_ai'), () => runLiveExport('copy')],
                 [t('menu_open_hub'), () => openHubModal('studio')],
+                [t('menu_check_updates'), () => checkForScriptUpdates()],
             ];
             for (const [label, fn] of cmds) {
                 const id = GM_registerMenuCommand(label, fn);
                 registeredMenuIds.push(id !== undefined ? id : label);
             }
         } catch (_) {}
+    }
+
+    let updateCheckInFlight = false;
+
+    function compareSemverStrings(a, b) {
+        const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+        const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length, 3);
+        for (let i = 0; i < len; i++) {
+            const va = pa[i] || 0;
+            const vb = pb[i] || 0;
+            if (va !== vb) return va > vb ? 1 : -1;
+        }
+        return 0;
+    }
+
+    function parseRemoteUserscriptVersion(sourceText) {
+        if (typeof sourceText !== 'string' || !sourceText) return null;
+        const match = sourceText.slice(0, 4096).match(/^\s*\/\/\s*@version\s+v?(\d+(?:\.\d+){1,3})\b/mi);
+        return match ? match[1] : null;
+    }
+
+    function openUpdateUrl(url) {
+        try {
+            if (typeof GM_openInTab === 'function') {
+                GM_openInTab(url, { active: true, insert: true, setParent: true });
+                return;
+            }
+        } catch (_) {}
+        try { window.open(url, '_blank', 'noopener,noreferrer'); } catch (_) {}
+    }
+
+    function checkForScriptUpdates() {
+        if (IS_TEST_ENV) return;
+        if (updateCheckInFlight) {
+            showToast(t('update_checking'), 'info', 1800);
+            return;
+        }
+        if (typeof GM_xmlhttpRequest !== 'function') {
+            if (window.confirm(t('update_unsupported_confirm'))) {
+                openUpdateUrl(UPDATE_HOMEPAGE_URL);
+            }
+            return;
+        }
+        updateCheckInFlight = true;
+        showToast(t('update_checking'), 'info', 2200);
+        try {
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: `${UPDATE_SCRIPT_URL}?t=${Date.now()}`,
+                timeout: 10000,
+                headers: { 'Cache-Control': 'no-cache' },
+                onload(resp) {
+                    updateCheckInFlight = false;
+                    const remoteVer = (resp && resp.status >= 200 && resp.status < 300)
+                        ? parseRemoteUserscriptVersion(resp.responseText)
+                        : null;
+                    if (!remoteVer) {
+                        showToast(t('update_failed'), 'error', 3600);
+                        return;
+                    }
+                    if (compareSemverStrings(remoteVer, VERSION) > 0) {
+                        showToast(t('update_available_toast', { latest: remoteVer, current: VERSION }), 'success', 5500);
+                        setTimeout(() => {
+                            if (window.confirm(t('update_confirm_install', { latest: remoteVer, current: VERSION }))) {
+                                openUpdateUrl(UPDATE_SCRIPT_URL);
+                            }
+                        }, 80);
+                    } else {
+                        showToast(t('update_up_to_date', { ver: VERSION }), 'success', 2800);
+                    }
+                },
+                onerror() {
+                    updateCheckInFlight = false;
+                    showToast(t('update_failed'), 'error', 3600);
+                },
+                ontimeout() {
+                    updateCheckInFlight = false;
+                    showToast(t('update_failed'), 'error', 3600);
+                },
+            });
+        } catch (_) {
+            updateCheckInFlight = false;
+            showToast(t('update_failed'), 'error', 3600);
+        }
     }
 
     function syncAutoLocale() {
@@ -8632,6 +8737,8 @@
             buildExportFilename,
             compactRecordForVault,
             sanitizeConfig,
+            compareSemverStrings,
+            parseRemoteUserscriptVersion,
         };
     }
 })();

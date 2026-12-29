@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.2.0 (2026-12-29)
+- **On-Demand GitHub Update Check**:
+  - Added a bilingual userscript menu command (`🔄 Check for Updates` / `🔄 检查更新`) that checks `raw.githubusercontent.com` strictly on user request (zero background network traffic) and offers one-click update launch via your userscript manager when a newer release is available.
+
 ## v2.1.1 (2026-12-28)
 - **Platform-First UI Locale & Content-Language-Matched Exports**:
   - Updated `Auto` UI mode to prioritize LinkedIn's displayed page language (`<html lang>` → locale `<meta>` / LinkedIn `lang` cookie → OS/browser `navigator.languages` fallback), with a live `<html lang>` `MutationObserver` and SPA route locale sync while retaining manual `English` / `简体中文` UI overrides.
